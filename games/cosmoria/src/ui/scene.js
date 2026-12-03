@@ -83,7 +83,7 @@ function ember() {
 }
 
 const SCENES = { glade, ember };
-export const SCENE_FOR_TEAM = { 'rootways-scouts': 'glade', 'cinder-gang': 'ember' };
+export const SCENE_FOR_TEAM = { 'meadow-sprouts': 'glade', 'dust-runners': 'ember', 'rootways-scouts': 'glade', 'cinder-gang': 'ember' };
 
 export function sceneSvg(name) {
   const draw = SCENES[name] || glade;

@@ -8,6 +8,15 @@ import { SEED_PRICE, STARTER_DEW, hatchSeed } from './seeds.js';
 export const PROFILE_VERSION = 1;
 export const TEAM_SIZE = 3;
 export const REWARDS = { win: 50, draw: 25, loss: 15 };
+// Dew per battle by AI difficulty. Veteran opponents pay 20% more.
+export const REWARD_TABLE = { easy: { win: 30, draw: 15, loss: 10 }, normal: REWARDS, hard: { win: 80, draw: 40, loss: 20 } };
+export const VETERAN_BONUS = 1.2;
+export const AI_LEVELS = ['easy', 'normal', 'hard'];
+
+export function rewardFor(result, level = 'normal', tier = 'rookie') {
+  const base = (REWARD_TABLE[level] || REWARDS)[result];
+  return Math.round((base * (tier === 'veteran' ? VETERAN_BONUS : 1)) / 5) * 5;
+}
 
 export function newProfile(now = Date.now()) {
   return {
@@ -19,6 +28,7 @@ export function newProfile(now = Date.now()) {
     team: [],
     record: { wins: 0, losses: 0, draws: 0 },
     seedsBought: 0,
+    aiLevel: 'normal',
   };
 }
 
@@ -85,7 +95,11 @@ export function teamRosterOf(profile) {
 }
 
 // Dew for finishing a battle. result is 'win', 'loss' or 'draw'.
-export function rewardBattle(profile, result) {
+export function rewardBattle(profile, result, level = 'normal', tier = 'rookie') {
   const key = result === 'win' ? 'wins' : result === 'loss' ? 'losses' : 'draws';
-  return { ...profile, dew: profile.dew + REWARDS[result], record: { ...profile.record, [key]: profile.record[key] + 1 } };
+  return { ...profile, dew: profile.dew + rewardFor(result, level, tier), record: { ...profile.record, [key]: profile.record[key] + 1 } };
+}
+
+export function setAiLevel(profile, level) {
+  return AI_LEVELS.includes(level) && level !== profile.aiLevel ? { ...profile, aiLevel: level } : profile;
 }

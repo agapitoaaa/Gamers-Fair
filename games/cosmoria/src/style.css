@@ -375,3 +375,17 @@ button.big { padding: 12px 28px; font-size: 17px; margin-top: 8px; }
 .afx-full { left: 0; top: 0; }
 .afx-full > svg { width: auto; height: auto; }
 .afx-glow { filter: drop-shadow(0 0 6px rgba(255, 255, 255, .55)); }
+
+/* ---------- Opponent tier and difficulty ---------- */
+.pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tier { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #ffffff14; color: var(--muted, #b9bbd6); }
+.tier.veteran { background: #ffcf5a22; color: var(--gold); }
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 760px; }
+.level { display: grid; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); }
+.level b { font-size: 15px; }
+.level small { font-size: 13px; opacity: .8; }
+.level.on { border-color: var(--gold); box-shadow: 0 0 0 3px #ffcf5a33; }
+@media (max-width: 700px) { .levels { grid-template-columns: minmax(0, 1fr); } }
+#pickB { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 980px; }
+#pickB .team-pick { max-width: none; }
+@media (max-width: 700px) { #pickB { grid-template-columns: minmax(0, 1fr); } }

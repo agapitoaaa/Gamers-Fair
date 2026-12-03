@@ -1,14 +1,14 @@
-// Milestone 2 battle screen: your 3 Cosmi against an AI team that plays random cards.
+// Battle screen: your 3 Cosmi against an AI team. Easy plays random cards; Normal and Hard plan ahead.
 // You pick cards from your hand (click, or drag onto the Cosmi that owns them), end the turn,
 // then the round replays step by step with hit numbers and status icons.
 
 import { CLASSES } from '../data/classes.js';
 import { getPart } from '../data/parts.js';
 import { AI_TEAMS, teamRoster } from '../data/starters.js';
-import { teamRosterOf, teamReady, rewardBattle, REWARDS, TEAM_SIZE } from '../engine/profile.js';
+import { teamRosterOf, teamReady, rewardBattle, rewardFor, setAiLevel, AI_LEVELS, TEAM_SIZE } from '../engine/profile.js';
 import { getProfile, update, onChange, showTab } from './store.js';
 import { createBattle, resolveRound, snapshot, cardOf, unitById, turnOrder, swiftOf, RULES } from '../engine/battle.js';
-import { randomPlan } from '../engine/ai.js';
+import { aiPlan, DIFFICULTIES } from '../engine/ai.js';
 import { createRng } from '../engine/rng.js';
 import { emptyPlan, toggleCard, blockReason, energyLeft, toEnginePlan } from '../engine/plan.js';
 import { cosmiSvg, partArt } from './cosmi-art.js';
@@ -29,8 +29,9 @@ const game = {
 function teamCard(team, key) {
   const selected = game.pick[key] === team.id;
   const art = teamRoster(team).map(({ cosmi }) => `<div class="mini">${cosmiSvg(cosmi, { flip: key === 'B' })}<span>${esc(cosmi.name)}</span></div>`).join('');
+  const tier = team.tier === 'veteran' ? '<span class="tier veteran">Veteran · +20% Dew</span>' : '<span class="tier">Rookie</span>';
   return `<button class="team-pick${selected ? ' on' : ''}" data-key="${key}" data-team="${esc(team.id)}" aria-pressed="${selected}">
-    <strong>${esc(team.name)}</strong><div class="minis">${art}</div></button>`;
+    <span class="pick-head"><strong>${esc(team.name)}</strong>${tier}</span><div class="minis">${art}</div></button>`;
 }
 
 function renderSetup() {
@@ -46,7 +47,17 @@ function renderSetup() {
   }
   $('startBattle').disabled = !teamReady(p);
   $('pickB').innerHTML = AI_TEAMS.map((t) => teamCard(t, 'B')).join('');
+  const level = p.aiLevel || 'normal';
+  $('levels').innerHTML = AI_LEVELS.map((l) => `<button class="level${l === level ? ' on' : ''}" data-level="${l}" aria-pressed="${l === level}">
+    <b>${DIFFICULTIES[l].name}</b><small>${esc(DIFFICULTIES[l].blurb)}</small></button>`).join('');
+  const tier = AI_TEAMS.find((t) => t.id === game.pick.B).tier;
+  $('rewardHint').textContent = `Win for ${rewardFor('win', level, tier)} Dew, draw for ${rewardFor('draw', level, tier)}, lose for ${rewardFor('loss', level, tier)}.`;
 }
+
+$('levels').addEventListener('click', (e) => {
+  const btn = e.target.closest('.level');
+  if (btn) update((p) => setAiLevel(p, btn.dataset.level));
+});
 
 $('myTeam').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-go]');
@@ -68,6 +79,8 @@ function startBattle() {
   const seed = (Date.now() % 2147483646) + 1;
   game.state = createBattle({ teamA: teamRosterOf(p), teamB: teamRoster(b), seed, names: { A: 'Your team', B: b.name } });
   game.rewarded = false;
+  game.level = p.aiLevel || 'normal';
+  game.tier = b.tier;
   game.brain = createRng(seed * 31 + 7);
   game.draft = emptyPlan(game.state, 'A');
   game.busy = false;
@@ -446,7 +459,7 @@ async function endTurn() {
   const acting = new Set([...toEnginePlan(game.draft)].map((p) => p.uid));
   game.order = turnOrder(s);
   const start = s.events.length;
-  const enemyPlan = randomPlan(s, 'B', game.brain);
+  const enemyPlan = aiPlan(s, 'B', game.brain, game.level);
   for (const p of enemyPlan) if (p.cards.length) acting.add(p.uid);
   resolveRound(s, toEnginePlan(game.draft), enemyPlan);
   game.draft = emptyPlan(s, 'A');
@@ -478,9 +491,9 @@ function showOver() {
   $('over').dataset.result = result;
   if (!game.rewarded) {
     game.rewarded = true;
-    update((p) => rewardBattle(p, result));
+    update((p) => rewardBattle(p, result, game.level, game.tier));
   }
-  $('overReward').textContent = `+${REWARDS[result]} Dew (you have ${getProfile().dew})`;
+  $('overReward').textContent = `+${rewardFor(result, game.level, game.tier)} Dew (you have ${getProfile().dew})`;
   $('over').hidden = false;
 }
 
