@@ -18,12 +18,12 @@ export const RULES = {
   maxEnergy: 10,
   maxCardsPerCosmi: 4,
   copiesPerCard: 2,
-  rootedCardLimit: 2,
   sameClassBonus: 1.1,
-  rallyBonus: 1.2,
+  rallyPerStack: 0.2,
+  maxStacks: 3,
   critMultiplier: 1.5,
   dazedMissChance: 0.5,
-  soakedSwift: 0.8,
+  soakedSwiftPerStack: 0.15,
   scorchedPct: 0.05,
   overtimeRound: 10,
   overtimeStartPct: 0.1,
@@ -33,6 +33,13 @@ export const RULES = {
 
 // Status length in end-of-round ticks. 2 means "the rest of this round and all of the next".
 export const STATUS_TICKS = { scorched: 2, soaked: 2, rooted: 2, spooked: 2, rallied: 2, shrouded: 2, dazed: 3 };
+
+// Statuses stack up to RULES.maxStacks. Most get stronger per stack and refresh their timer;
+// Spooked and Shrouded can't get stronger, so each extra stack makes them last a round longer.
+export const STACKS_EXTEND = new Set(['spooked', 'shrouded']);
+export const stacksOf = (unit, status) => (unit.statuses[status] ? unit.stacks[status] || 1 : 0);
+// Rooted: 1 stack allows 2 cards a round, 2 or more stacks allow only 1.
+export const rootedLimit = (unit) => Math.max(1, 3 - stacksOf(unit, 'rooted'));
 
 export const maxHpFor = (stats) => stats.vigor * 4 + 60;
 const critChance = (stats) => stats.nerve / 400;
@@ -78,7 +85,7 @@ function makeSide(key, team) {
       const maxHp = maxHpFor(stats);
       return {
         uid: `${key}${i}`, side: key, name: cosmi.name, body: cosmi.body, cosmi, row: row || (i === 0 ? 'front' : 'back'),
-        stats, maxHp, hp: maxHp, shield: 0, statuses: {}, lastBreath: 0, usedLastBreath: false, fainted: false,
+        stats, maxHp, hp: maxHp, shield: 0, statuses: {}, stacks: {}, lastBreath: 0, usedLastBreath: false, fainted: false,
       };
     }),
   };
@@ -86,7 +93,18 @@ function makeSide(key, team) {
 
 function say(state, text, event) {
   state.log.push(`[R${state.round}] ${text}`);
-  if (event) state.events.push({ round: state.round, ...event });
+  if (event) state.events.push({ round: state.round, ...event, after: snapshot(state) });
+}
+
+// What every Cosmi looks like right after an event, so a screen can replay a round step by step.
+export function snapshot(state) {
+  const units = {};
+  for (const key of ['A', 'B']) {
+    for (const u of state.sides[key].units) {
+      units[u.uid] = { hp: u.hp, shield: u.shield, lastBreath: u.lastBreath, fainted: u.fainted, statuses: { ...u.statuses }, stacks: { ...u.stacks } };
+    }
+  }
+  return { units, energy: { A: state.sides.A.energy, B: state.sides.B.energy } };
 }
 
 export const cardOf = (inst) => getPart(inst.cardId).card;
@@ -162,7 +180,7 @@ export function resolveRound(state, planA, planB) {
       state.sides[actor.side].discard.push(inst);
       if (state.over) continue;
       const card = cardOf(inst);
-      if (actor.statuses.rooted && played >= RULES.rootedCardLimit) {
+      if (actor.statuses.rooted && played >= rootedLimit(actor)) {
         say(state, `${actor.name} is Rooted and cannot play ${card.name}.`, { type: 'fizzle', uid: actor.uid, card: card.id, reason: 'rooted' });
         continue;
       }
@@ -180,8 +198,15 @@ export function resolveRound(state, planA, planB) {
   return state;
 }
 
-function swiftOf(unit) {
-  return unit.stats.swift * (unit.statuses.soaked ? RULES.soakedSwift : 1);
+export function swiftOf(unit) {
+  return unit.stats.swift * (1 - RULES.soakedSwiftPerStack * stacksOf(unit, 'soaked'));
+}
+
+// The order Cosmi will act in this round, if they play cards: fastest first, then lower health.
+// (Exact ties are settled by a coin flip when the round resolves.)
+export function turnOrder(state) {
+  return [...state.sides.A.units, ...state.sides.B.units].filter(isUp)
+    .sort((x, y) => swiftOf(y) - swiftOf(x) || x.hp - y.hp);
 }
 
 function livingAllies(state, unit) {
@@ -226,7 +251,9 @@ function playCard(state, actor, card, isCombo) {
     target = pickTarget(state, actor, card);
     if (!target) return;
     if (actor.statuses.dazed) {
-      delete actor.statuses.dazed;
+      // Each Dazed stack covers one attack.
+      actor.stacks.dazed = stacksOf(actor, 'dazed') - 1;
+      if (actor.stacks.dazed <= 0) { delete actor.statuses.dazed; delete actor.stacks.dazed; }
       if (rng.chance(RULES.dazedMissChance)) {
         say(state, `${actor.name} is Dazed and misses.`, { type: 'miss', uid: actor.uid });
         target = null;
@@ -236,7 +263,7 @@ function playCard(state, actor, card, isCombo) {
       let mult = classMultiplier(card.class, target.body);
       if (card.class === actor.body) mult *= RULES.sameClassBonus;
       mult *= starlightMultiplier(card.class, state.round);
-      if (actor.statuses.rallied) mult *= RULES.rallyBonus;
+      if (actor.statuses.rallied) mult *= 1 + RULES.rallyPerStack * stacksOf(actor, 'rallied');
       if (fx.bonusVs && target.statuses[fx.bonusVs]) mult *= 1 + fx.pct / 100;
       if (isCombo) mult *= comboBonus(actor.stats);
       const crit = rng.chance(critChance(actor.stats));
@@ -281,9 +308,15 @@ function playCard(state, actor, card, isCombo) {
   }
 }
 
-function addStatus(state, unit, status) {
-  unit.statuses[status] = STATUS_TICKS[status];
-  say(state, `${unit.name} is ${status[0].toUpperCase()}${status.slice(1)}.`, { type: 'status', uid: unit.uid, status });
+export function addStatus(state, unit, status) {
+  const had = stacksOf(unit, status);
+  const stacks = Math.min(RULES.maxStacks, had + 1);
+  unit.stacks[status] = stacks;
+  unit.statuses[status] = STACKS_EXTEND.has(status)
+    ? Math.max(unit.statuses[status] || 0, STATUS_TICKS[status] + 2 * (stacks - 1))
+    : STATUS_TICKS[status];
+  const label = `${status[0].toUpperCase()}${status.slice(1)}${stacks > 1 ? ` x${stacks}` : ''}`;
+  say(state, `${unit.name} is ${label}.`, { type: 'status', uid: unit.uid, status, stacks });
 }
 
 // Applies damage with shields and the Last Breath rule.
@@ -296,20 +329,20 @@ function dealDamage(state, unit, amount, { pierce = false, crit = false, splash 
     rest -= absorbed;
   }
   const note = `${crit ? ' Critical hit!' : ''}${splash ? ' (splash)' : ''}`;
-  say(state, `${unit.name} takes ${amount} damage${rest < amount ? ` (${amount - rest} blocked)` : ''}.${note}`,
+  const report = () => say(state, `${unit.name} takes ${amount} damage${rest < amount ? ` (${amount - rest} blocked)` : ''}.${note}`,
     { type: 'damage', uid: unit.uid, amount, blocked: amount - rest, crit, splash });
 
   if (unit.lastBreath > 0) {
-    if (rest > 0) {
-      unit.lastBreath -= 1;
-      if (unit.lastBreath === 0) faint(state, unit);
-    }
+    if (rest > 0) unit.lastBreath -= 1;
+    report();
+    if (unit.lastBreath === 0) faint(state, unit);
     return;
   }
   unit.hp -= rest;
+  const overkill = Math.max(0, -unit.hp);
+  if (unit.hp < 0) unit.hp = 0;
+  report();
   if (unit.hp > 0) return;
-  const overkill = -unit.hp;
-  unit.hp = 0;
   if (!unit.usedLastBreath && overkill < unit.stats.nerve) {
     unit.usedLastBreath = true;
     unit.lastBreath = lastBreathTurns(unit.stats);
@@ -325,6 +358,7 @@ function faint(state, unit) {
   unit.hp = 0;
   unit.shield = 0;
   unit.statuses = {};
+  unit.stacks = {};
   const side = state.sides[unit.side];
   // A fainted Cosmi's cards leave the game.
   side.hand = side.hand.filter((c) => c.owner !== unit.uid);
@@ -348,7 +382,7 @@ function endRound(state) {
   const all = [...state.sides.A.units, ...state.sides.B.units];
   if (!state.over) {
     for (const u of all.filter(isUp)) {
-      if (u.statuses.scorched) dealDamage(state, u, Math.round(u.maxHp * RULES.scorchedPct), { raw: true });
+      if (u.statuses.scorched) dealDamage(state, u, Math.round(u.maxHp * RULES.scorchedPct * stacksOf(u, 'scorched')), { raw: true });
     }
     if (state.round >= RULES.overtimeRound) {
       const pct = RULES.overtimeStartPct + RULES.overtimeStepPct * (state.round - RULES.overtimeRound);
@@ -359,7 +393,7 @@ function endRound(state) {
   for (const u of all.filter(isUp)) {
     for (const s of Object.keys(u.statuses)) {
       u.statuses[s] -= 1;
-      if (u.statuses[s] <= 0) delete u.statuses[s];
+      if (u.statuses[s] <= 0) { delete u.statuses[s]; delete u.stacks[s]; }
     }
     u.shield = 0;
   }

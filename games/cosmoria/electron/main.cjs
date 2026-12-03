@@ -2,7 +2,7 @@
 // The game files are served from the src folder through a private app:// address,
 // so the game runs the same way on Windows, Mac and Linux.
 
-const { app, BrowserWindow, protocol, net, Menu, shell } = require('electron');
+const { app, BrowserWindow, protocol, net, Menu, shell, dialog } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -44,6 +44,38 @@ function createWindow() {
   });
 }
 
+// Updates: the installed app checks the cosmoria-latest GitHub release on start and every
+// few hours, downloads a newer version in the background, then offers to restart.
+// Updates only work in the installed Windows app and the Linux AppImage.
+function setupUpdates() {
+  if (!app.isPackaged) return;
+  let autoUpdater;
+  try {
+    ({ autoUpdater } = require('electron-updater'));
+  } catch {
+    return;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('error', (err) => console.warn('Update check failed:', err && err.message));
+  autoUpdater.on('update-downloaded', async (info) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info',
+      title: 'Cosmoria update',
+      message: `Cosmoria ${info.version} is ready.`,
+      detail: 'Restart now to play the new version, or keep playing and it installs when you close the game.',
+      buttons: ['Restart now', 'Later'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response === 0) autoUpdater.quitAndInstall();
+  });
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  check();
+  setInterval(check, 4 * 60 * 60 * 1000);
+}
+
 app.whenReady().then(() => {
   protocol.handle('app', (request) => {
     const { pathname } = new URL(request.url);
@@ -53,6 +85,7 @@ app.whenReady().then(() => {
   });
   Menu.setApplicationMenu(null);
   createWindow();
+  setupUpdates();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

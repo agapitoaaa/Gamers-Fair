@@ -39,12 +39,10 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            target: --win portable
-            file: games/cosmoria/dist/*.exe
+            target: --win nsis
             name: Cosmoria-windows
           - os: ubuntu-latest
             target: --linux AppImage
-            file: games/cosmoria/dist/*.AppImage
             name: Cosmoria-linux
     runs-on: ${{ matrix.os }}
     steps:
@@ -58,9 +56,62 @@ jobs:
         run: npm run dist -w cosmoria -- ${{ matrix.target }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check the updater is packaged
+        shell: bash
+        run: |
+          ls -la games/cosmoria/dist
+          test -f games/cosmoria/dist/latest*.yml
+          npx --yes @electron/asar@3.4.1 list games/cosmoria/dist/*-unpacked/resources/app.asar > asar-files.txt
+          tr '\\' '/' < asar-files.txt | grep 'node_modules/electron-updater/package.json'
+      # The installer or AppImage, plus the update files the app reads (latest*.yml, *.blockmap).
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
-          path: ${{ matrix.file }}
+          path: |
+            games/cosmoria/dist/Cosmoria-Setup.exe
+            games/cosmoria/dist/Cosmoria.AppImage
+            games/cosmoria/dist/*.blockmap
+            games/cosmoria/dist/latest*.yml
           if-no-files-found: error
           retention-days: 14
+
+  # On main, a new version number becomes a GitHub release. The fixed cosmoria-latest release
+  # always holds the newest files, which is where installed apps look for updates.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the version
+        id: v
+        run: echo "version=$(node -p "require('./games/cosmoria/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Skip if this version is already released
+        id: check
+        run: |
+          if gh release view "cosmoria-v${{ steps.v.outputs.version }}" > /dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.check.outputs.new == 'true'
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish the release
+        if: steps.check.outputs.new == 'true'
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          ls -la release
+          gh release create "cosmoria-v$v" release/* --target "$GITHUB_SHA" --title "Cosmoria $v" --notes "Cosmoria $v. Windows: download Cosmoria-Setup.exe. Linux: download Cosmoria.AppImage. Installed copies update themselves."
+          if ! gh release view cosmoria-latest > /dev/null 2>&1; then
+            gh release create cosmoria-latest --prerelease --title "Cosmoria (latest)" --notes "Always the newest Cosmoria. Installed games check here for updates."
+          fi
+          gh release upload cosmoria-latest release/* --clobber
+          gh release edit cosmoria-latest --notes "Always the newest Cosmoria (now $v). Installed games check here for updates."
