@@ -86,7 +86,18 @@ function makeSide(key, team) {
 
 function say(state, text, event) {
   state.log.push(`[R${state.round}] ${text}`);
-  if (event) state.events.push({ round: state.round, ...event });
+  if (event) state.events.push({ round: state.round, ...event, after: snapshot(state) });
+}
+
+// What every Cosmi looks like right after an event, so a screen can replay a round step by step.
+export function snapshot(state) {
+  const units = {};
+  for (const key of ['A', 'B']) {
+    for (const u of state.sides[key].units) {
+      units[u.uid] = { hp: u.hp, shield: u.shield, lastBreath: u.lastBreath, fainted: u.fainted, statuses: { ...u.statuses } };
+    }
+  }
+  return { units, energy: { A: state.sides.A.energy, B: state.sides.B.energy } };
 }
 
 export const cardOf = (inst) => getPart(inst.cardId).card;
@@ -296,20 +307,20 @@ function dealDamage(state, unit, amount, { pierce = false, crit = false, splash 
     rest -= absorbed;
   }
   const note = `${crit ? ' Critical hit!' : ''}${splash ? ' (splash)' : ''}`;
-  say(state, `${unit.name} takes ${amount} damage${rest < amount ? ` (${amount - rest} blocked)` : ''}.${note}`,
+  const report = () => say(state, `${unit.name} takes ${amount} damage${rest < amount ? ` (${amount - rest} blocked)` : ''}.${note}`,
     { type: 'damage', uid: unit.uid, amount, blocked: amount - rest, crit, splash });
 
   if (unit.lastBreath > 0) {
-    if (rest > 0) {
-      unit.lastBreath -= 1;
-      if (unit.lastBreath === 0) faint(state, unit);
-    }
+    if (rest > 0) unit.lastBreath -= 1;
+    report();
+    if (unit.lastBreath === 0) faint(state, unit);
     return;
   }
   unit.hp -= rest;
+  const overkill = Math.max(0, -unit.hp);
+  if (unit.hp < 0) unit.hp = 0;
+  report();
   if (unit.hp > 0) return;
-  const overkill = -unit.hp;
-  unit.hp = 0;
   if (!unit.usedLastBreath && overkill < unit.stats.nerve) {
     unit.usedLastBreath = true;
     unit.lastBreath = lastBreathTurns(unit.stats);

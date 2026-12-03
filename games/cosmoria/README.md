@@ -40,6 +40,15 @@ tools/      command-line simulator
 
 The engine has no screen code on purpose, so the same rules can run on a server for PvP later.
 
+## How to play (milestone 2)
+
+1. On the **Battle** tab, pick one of the 3 starter teams and an opponent, then press **Start battle**.
+2. Each Cosmi's body parts are its cards. Click a card to plan it, or drag it onto the Cosmi that owns it. Each card costs energy (the gold number), and each Cosmi can play up to 4 cards a round.
+3. Press **End turn** (or Enter). Both sides' cards then play out fastest Cosmi first, with hit numbers, shields and status icons. Press **Skip replay** (or Space) to jump to the end of the round.
+4. Knock out all 3 enemy Cosmi to win. From round 10, overtime drains everyone so battles always end.
+
+Hover a status icon to see what it does. The **Log** button shows every hit in text. The **Battle lab** and **Nest lab** tabs are the milestone 1 rules lab.
+
 ## Status
 
-Milestone 1 of 5: rules, breeding and data, shown in an in-app "rules lab". Battle screen, smarter AI, collection and nest screens follow.
+Milestone 2 of 5: the battle screen, against an opponent that plays random cards. Next: a smarter AI (milestone 3), then collection and nest screens.

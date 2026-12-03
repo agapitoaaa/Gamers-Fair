@@ -1,5 +1,5 @@
-// Milestone 1 "rules lab": runs AI vs AI battles and rolls breeding results inside the app.
-// Real battle and nest screens arrive in milestones 2 and 4.
+// Rules lab: runs AI vs AI battles and rolls breeding results inside the app.
+// Handy for checking rules and balance. The real nest screen arrives in milestone 4.
 
 import { CLASSES } from '../data/classes.js';
 import { CARD_SLOTS, SLOTS, getPart } from '../data/parts.js';
@@ -15,14 +15,6 @@ import { createRng } from '../engine/rng.js';
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const color = (cls) => CLASSES[cls].color;
   const chip = (part, label) => `<span class="chip" title="${esc(CLASSES[part.class].name)} ${esc(part.slot)}"><span class="dot" style="background:${color(part.class)}"></span>${esc(label || part.name)}</span>`;
-
-  // Tabs
-  for (const tab of document.querySelectorAll('.tab')) {
-    tab.addEventListener('click', () => {
-      for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t === tab));
-      for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== tab.dataset.tab;
-    });
-  }
 
   function cosmiCard(cosmi, row, unit) {
     const s = cosmiStats(cosmi);

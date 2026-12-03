@@ -11,16 +11,72 @@
   <header class="top">
     <div class="brand">
       <h1>Cosmoria</h1>
-      <span class="tag">Milestone 1 · rules lab</span>
+      <span class="tag">Milestone 2 · battle screen</span>
     </div>
     <nav class="tabs" role="tablist">
-      <button class="tab" role="tab" data-tab="battle" aria-selected="true">Battle lab</button>
+      <button class="tab" role="tab" data-tab="play" aria-selected="true">Battle</button>
+      <button class="tab" role="tab" data-tab="battle" aria-selected="false">Battle lab</button>
       <button class="tab" role="tab" data-tab="nest" aria-selected="false">Nest lab</button>
     </nav>
   </header>
 
   <main>
-    <section id="battle" class="panel">
+    <section id="play" class="panel">
+      <div id="setup" class="setup">
+        <h2>Choose your team</h2>
+        <div class="picks" id="pickA"></div>
+        <h2>Choose your opponent</h2>
+        <div class="picks" id="pickB"></div>
+        <p class="hint">The opponent plays random cards for now. A smarter AI arrives in milestone 3.</p>
+        <button id="startBattle" class="primary big">Start battle</button>
+      </div>
+
+      <div id="arena" class="arena" hidden>
+        <div class="hud">
+          <div class="hud-left">
+            <span id="round" class="round-tag"></span>
+            <span id="starlight" class="starlight"></span>
+          </div>
+          <div class="hud-right">
+            <span class="enemy-info"><span id="nameB"></span> · energy <b id="enemyEnergy"></b> · cards <b id="enemyHand"></b></span>
+            <button id="toggleLog" aria-pressed="false">Log</button>
+            <button id="forfeit">Leave battle</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="side side-a" id="sideA"></div>
+          <div class="vs">VS</div>
+          <div class="side side-b" id="sideB"></div>
+          <div id="banner" class="banner"></div>
+          <div id="logBox" class="logbox" hidden><ol id="battleLog"></ol></div>
+        </div>
+        <div class="tray">
+          <div class="tray-head">
+            <span class="you"><span id="nameA"></span> · energy</span>
+            <div id="energy" class="energy"></div>
+            <span id="hint" class="hint-pop" role="status"></span>
+            <span class="spacer"></span>
+            <button id="clearPlan">Clear</button>
+            <button id="skip" hidden>Skip replay</button>
+            <button id="endTurn" class="primary">End turn</button>
+          </div>
+          <div id="hand" class="hand"></div>
+          <p class="tip">Click a card to play it, or drag it onto its Cosmi. Cards resolve fastest Cosmi first. Enter ends the turn, Space skips the replay.</p>
+        </div>
+        <div id="over" class="over" hidden>
+          <div class="over-box">
+            <h2 id="overTitle"></h2>
+            <p id="overText"></p>
+            <div class="over-actions">
+              <button id="rematch" class="primary">Rematch</button>
+              <button id="newTeams">Change teams</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="battle" class="panel" hidden>
       <div class="controls">
         <label>Your team <select id="teamA"></select></label>
         <label>Opponent <select id="teamB"></select></label>
@@ -53,6 +109,6 @@
     </section>
   </main>
 
-  <script type="module" src="ui/lab.js"></script>
+  <script type="module" src="ui/main.js"></script>
 </body>
 </html>
