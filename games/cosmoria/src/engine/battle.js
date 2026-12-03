@@ -191,8 +191,15 @@ export function resolveRound(state, planA, planB) {
   return state;
 }
 
-function swiftOf(unit) {
+export function swiftOf(unit) {
   return unit.stats.swift * (unit.statuses.soaked ? RULES.soakedSwift : 1);
+}
+
+// The order Cosmi will act in this round, if they play cards: fastest first, then lower health.
+// (Exact ties are settled by a coin flip when the round resolves.)
+export function turnOrder(state) {
+  return [...state.sides.A.units, ...state.sides.B.units].filter(isUp)
+    .sort((x, y) => swiftOf(y) - swiftOf(x) || x.hp - y.hp);
 }
 
 function livingAllies(state, unit) {

@@ -64,3 +64,19 @@ test('cards: every card with an effect gets readable text', () => {
     assert.ok(cardText(part.card).length > 5, part.card.name);
   }
 });
+
+test('turn order: living Cosmi, fastest first, and the round plays in that order', async () => {
+  const { turnOrder, swiftOf } = await import('../src/engine/battle.js');
+  const s = newBattle(11);
+  const order = turnOrder(s);
+  assert.equal(order.length, 6);
+  for (let i = 1; i < order.length; i++) assert.ok(swiftOf(order[i - 1]) >= swiftOf(order[i]));
+  const brain = createRng(2);
+  const start = s.events.length;
+  resolveRound(s, randomPlan(s, 'A', brain), randomPlan(s, 'B', brain));
+  const played = [...new Set(s.events.slice(start).filter((e) => e.type === 'play').map((e) => e.uid))];
+  const expected = order.map((u) => u.uid).filter((uid) => played.includes(uid));
+  const swift = Object.fromEntries(order.map((u) => [u.uid, swiftOf(u)]));
+  // Same order, except where two Cosmi are exactly as fast (a coin flip decides).
+  played.forEach((uid, i) => assert.equal(swift[uid], swift[expected[i]]));
+});

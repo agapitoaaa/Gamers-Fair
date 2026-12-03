@@ -5,7 +5,7 @@
 import { CLASSES } from '../data/classes.js';
 import { getPart } from '../data/parts.js';
 import { STARTER_TEAMS, AI_TEAMS, teamRoster } from '../data/starters.js';
-import { createBattle, resolveRound, snapshot, cardOf, unitById, RULES } from '../engine/battle.js';
+import { createBattle, resolveRound, snapshot, cardOf, unitById, turnOrder, swiftOf, RULES } from '../engine/battle.js';
 import { randomPlan } from '../engine/ai.js';
 import { createRng } from '../engine/rng.js';
 import { emptyPlan, toggleCard, blockReason, energyLeft, toEnginePlan } from '../engine/plan.js';
@@ -17,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const game = {
-  state: null, draft: null, brain: null, busy: false, fast: false, actor: null, seen: new Set(),
+  state: null, draft: null, brain: null, busy: false, fast: false, actor: null, seen: new Set(), order: null,
   pick: { A: STARTER_TEAMS[0].id, B: AI_TEAMS[0].id },
 };
 
@@ -69,7 +69,7 @@ $('startBattle').addEventListener('click', startBattle);
 
 // Where each Cosmi stands, as % of the field: x, and y = where its feet touch the ground.
 // The front Cosmi stands closer to the middle, the two back Cosmi further out.
-const SPOTS = { front: [{ x: 35, y: 76 }], back: [{ x: 21, y: 50 }, { x: 11, y: 96 }] };
+const SPOTS = { front: [{ x: 35, y: 80 }], back: [{ x: 22, y: 58 }, { x: 10, y: 98 }] };
 
 function unitShell(u, spot, i) {
   const cls = CLASSES[u.body];
@@ -122,6 +122,8 @@ function paintUnits(snap) {
     el.classList.toggle('fainted', v.fainted);
     el.classList.toggle('breath', !!v.lastBreath && !v.fainted);
     el.classList.toggle('shielded', v.shield > 0 && !v.fainted);
+    const chip = document.querySelector(`.tchip[data-uid="${uid}"]`);
+    if (chip) chip.classList.toggle('down', v.fainted);
     el.querySelector('.statuses').innerHTML = Object.keys(v.statuses).map((s) =>
       `<span class="status s-${s}" title="${esc(STATUS_INFO[s].name)}: ${esc(STATUS_INFO[s].text)}">${esc(STATUS_INFO[s].short)}</span>`).join('');
   }
@@ -193,7 +195,23 @@ function paintHand() {
   $('clearPlan').disabled = game.busy || !planned;
 }
 
+// Turn order strip: every Cosmi still standing, fastest first. During planning your Cosmi
+// with no cards are dimmed; during the replay the one acting is lit up.
+function paintOrder() {
+  const s = game.state;
+  const list = game.busy && game.order ? game.order : turnOrder(s);
+  $('order').innerHTML = list.map((u, i) => {
+    const idle = !game.busy && u.side === 'A' && !(game.draft[u.uid] || []).length;
+    const slow = u.statuses.soaked ? ' (Soaked)' : '';
+    return `<li class="tchip side-${u.side}${idle ? ' idle' : ''}" data-uid="${u.uid}" style="--cls:${CLASSES[u.body].color}"
+        title="${esc(u.name)}: Swiftness ${Math.round(swiftOf(u))}${slow}${idle ? ', no cards planned' : ''}">
+      <span class="tnum">${i + 1}</span><span class="thead">${cosmiSvg(u.cosmi, { flip: u.side === 'B' })}</span><span class="tname">${esc(u.name)}</span>
+    </li>`;
+  }).join('');
+}
+
 function renderAll() {
+  paintOrder();
   paintUnits(snapshot(game.state));
   paintEnergy();
   paintHand();
@@ -225,6 +243,7 @@ function toggle(iid) {
   game.draft = toggleCard(game.state, 'A', game.draft, inst);
   paintEnergy();
   paintHand();
+  paintOrder();
 }
 
 $('hand').addEventListener('click', (e) => {
@@ -266,6 +285,7 @@ $('clearPlan').addEventListener('click', () => {
   game.draft = emptyPlan(game.state, 'A');
   paintEnergy();
   paintHand();
+  paintOrder();
 });
 
 // ---------- Round playback ----------
@@ -319,6 +339,7 @@ async function playEvent(ev) {
       document.querySelectorAll('.unit.acting').forEach((el) => el.classList.remove('acting'));
       const el = unitEl(ev.uid);
       el.classList.add('acting');
+      document.querySelectorAll('.tchip').forEach((c) => c.classList.toggle('now', c.dataset.uid === ev.uid));
       replay(el.querySelector('.body'), 'charge');
       game.actor = ev.uid;
       const card = cardOf({ cardId: ev.card });
@@ -377,11 +398,16 @@ async function endTurn() {
   game.fast = false;
   $('skip').hidden = false;
   const before = snapshot(s);
+  const acting = new Set([...toEnginePlan(game.draft)].map((p) => p.uid));
+  game.order = turnOrder(s);
   const start = s.events.length;
   const enemyPlan = randomPlan(s, 'B', game.brain);
+  for (const p of enemyPlan) if (p.cards.length) acting.add(p.uid);
   resolveRound(s, toEnginePlan(game.draft), enemyPlan);
   game.draft = emptyPlan(s, 'A');
   paintHand();
+  paintOrder();
+  for (const el of document.querySelectorAll('.tchip')) el.classList.toggle('idle', !acting.has(el.dataset.uid));
   $('hand').classList.add('dim');
   paintUnits(before);
   for (const ev of s.events.slice(start)) await playEvent(ev);
