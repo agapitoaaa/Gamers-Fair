@@ -61,7 +61,8 @@ jobs:
         run: |
           ls -la games/cosmoria/dist
           test -f games/cosmoria/dist/latest*.yml
-          npx --yes @electron/asar@3.4.1 list games/cosmoria/dist/*-unpacked/resources/app.asar | grep -q 'node_modules/electron-updater/package.json'
+          npx --yes @electron/asar@3.4.1 list games/cosmoria/dist/*-unpacked/resources/app.asar > asar-files.txt
+          tr '\\' '/' < asar-files.txt | grep 'node_modules/electron-updater/package.json'
       # The installer or AppImage, plus the update files the app reads (latest*.yml, *.blockmap).
       - uses: actions/upload-artifact@v4
         with:
