@@ -43,9 +43,9 @@
             <button id="forfeit">Leave battle</button>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="field">
+          <div id="scene" class="scene-wrap"></div>
           <div class="side side-a" id="sideA"></div>
-          <div class="vs">VS</div>
           <div class="side side-b" id="sideB"></div>
           <div id="banner" class="banner"></div>
           <div id="logBox" class="logbox" hidden><ol id="battleLog"></ol></div>
@@ -55,6 +55,7 @@
             <span class="you"><span id="nameA"></span> · energy</span>
             <div id="energy" class="energy"></div>
             <span id="hint" class="hint-pop" role="status"></span>
+            <span class="deck" id="deck" title="Cards left in your deck"><span class="deck-stack"></span><b id="deckCount"></b></span>
             <span class="spacer"></span>
             <button id="clearPlan">Clear</button>
             <button id="skip" hidden>Skip replay</button>
