@@ -254,3 +254,4 @@ button.big { padding: 12px 28px; font-size: 17px; margin-top: 8px; }
 .tchip.now { opacity: 1; transform: translateY(-2px) scale(1.08); box-shadow: 0 0 0 2px var(--gold), 0 0 14px #ffcf5a88; }
 .tchip.down { opacity: .25; text-decoration: line-through; }
 @media (max-width: 1050px) { .tname { display: none; } }
+.status .stack { display: inline-grid; place-items: center; min-width: 13px; height: 13px; margin-left: 3px; border-radius: 99px; background: #14132a; color: var(--st, #fff); font-size: 9.5px; }

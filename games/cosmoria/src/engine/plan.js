@@ -1,7 +1,7 @@
 // Helpers for building a player's plan one card at a time, shared by the battle screen and tests.
 // A draft plan is { [uid]: [iid, ...] } in the order the cards will be played.
 
-import { RULES, cardOf } from './battle.js';
+import { RULES, cardOf, rootedLimit } from './battle.js';
 
 export const emptyPlan = (state, key) => Object.fromEntries(state.sides[key].units.map((u) => [u.uid, []]));
 
@@ -30,7 +30,7 @@ export function blockReason(state, key, draft, inst) {
   if (queued.length >= RULES.maxCardsPerCosmi) return `${unit.name} already has ${RULES.maxCardsPerCosmi} cards.`;
   if (card.cost > energyLeft(state, key, draft)) return 'Not enough energy.';
   if (unit.statuses.spooked && card.damage > 0) return `${unit.name} is Spooked and can't attack.`;
-  if (unit.statuses.rooted && queued.length >= RULES.rootedCardLimit) return `${unit.name} is Rooted: ${RULES.rootedCardLimit} cards at most.`;
+  if (unit.statuses.rooted && queued.length >= rootedLimit(unit)) return `${unit.name} is Rooted: ${rootedLimit(unit)} card${rootedLimit(unit) > 1 ? 's' : ''} at most.`;
   return null;
 }
 

@@ -124,8 +124,10 @@ function paintUnits(snap) {
     el.classList.toggle('shielded', v.shield > 0 && !v.fainted);
     const chip = document.querySelector(`.tchip[data-uid="${uid}"]`);
     if (chip) chip.classList.toggle('down', v.fainted);
-    el.querySelector('.statuses').innerHTML = Object.keys(v.statuses).map((s) =>
-      `<span class="status s-${s}" title="${esc(STATUS_INFO[s].name)}: ${esc(STATUS_INFO[s].text)}">${esc(STATUS_INFO[s].short)}</span>`).join('');
+    el.querySelector('.statuses').innerHTML = Object.keys(v.statuses).map((s) => {
+      const n = (v.stacks && v.stacks[s]) || 1;
+      return `<span class="status s-${s}" title="${esc(STATUS_INFO[s].name)}${n > 1 ? ` x${n}` : ''}: ${esc(STATUS_INFO[s].text)}">${esc(STATUS_INFO[s].short)}${n > 1 ? `<b class="stack">${n}</b>` : ''}</span>`;
+    }).join('');
   }
   $('enemyEnergy').textContent = snap.energy.B;
 }
@@ -202,7 +204,7 @@ function paintOrder() {
   const list = game.busy && game.order ? game.order : turnOrder(s);
   $('order').innerHTML = list.map((u, i) => {
     const idle = !game.busy && u.side === 'A' && !(game.draft[u.uid] || []).length;
-    const slow = u.statuses.soaked ? ' (Soaked)' : '';
+    const slow = u.statuses.soaked ? ` (Soaked x${u.stacks.soaked || 1})` : '';
     return `<li class="tchip side-${u.side}${idle ? ' idle' : ''}" data-uid="${u.uid}" style="--cls:${CLASSES[u.body].color}"
         title="${esc(u.name)}: Swiftness ${Math.round(swiftOf(u))}${slow}${idle ? ', no cards planned' : ''}">
       <span class="tnum">${i + 1}</span><span class="thead">${cosmiSvg(u.cosmi, { flip: u.side === 'B' })}</span><span class="tname">${esc(u.name)}</span>
@@ -377,7 +379,7 @@ async function playEvent(ev) {
       paintUnits(ev.after);
       const color = getComputedStyle(document.documentElement).getPropertyValue('--st-' + ev.status) || '#fff';
       effect(ev.uid, 'ring', color.trim() || '#fff');
-      float(ev.uid, STATUS_INFO[ev.status].name, `st s-${ev.status}`);
+      float(ev.uid, `${STATUS_INFO[ev.status].name}${ev.stacks > 1 ? ` x${ev.stacks}` : ''}`, `st s-${ev.status}`);
       return pause(400);
     }
     case 'miss': paintUnits(ev.after); float(ev.uid, 'Miss', 'miss'); replay(unitEl(ev.uid).querySelector('.body'), 'wobble'); return pause(440);

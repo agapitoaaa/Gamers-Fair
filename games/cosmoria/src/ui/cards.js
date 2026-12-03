@@ -2,14 +2,15 @@
 
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Every status stacks up to 3 times.
 export const STATUS_INFO = {
-  scorched: { name: 'Scorched', short: 'Burn', text: 'Loses 5% of max health at the end of each round.' },
-  soaked: { name: 'Soaked', short: 'Soak', text: '20% slower, so it acts later.' },
-  rooted: { name: 'Rooted', short: 'Root', text: 'Can play at most 2 cards per round.' },
-  spooked: { name: 'Spooked', short: 'Spook', text: 'Cannot play attack cards.' },
-  rallied: { name: 'Rallied', short: 'Rally', text: 'Deals 20% more damage.' },
-  shrouded: { name: 'Shrouded', short: 'Veil', text: 'Enemies aim at other Cosmi first.' },
-  dazed: { name: 'Dazed', short: 'Daze', text: 'Its next attack has a 50% chance to miss.' },
+  scorched: { name: 'Scorched', short: 'Burn', text: 'Loses 5% of max health per stack at the end of each round.' },
+  soaked: { name: 'Soaked', short: 'Soak', text: '15% slower per stack, so it acts later.' },
+  rooted: { name: 'Rooted', short: 'Root', text: 'Can play only 2 cards a round, or 1 card at 2 stacks or more.' },
+  spooked: { name: 'Spooked', short: 'Spook', text: 'Cannot play attack cards. Each extra stack adds a round.' },
+  rallied: { name: 'Rallied', short: 'Rally', text: 'Deals 20% more damage per stack.' },
+  shrouded: { name: 'Shrouded', short: 'Veil', text: 'Enemies aim at other Cosmi first. Each extra stack adds a round.' },
+  dazed: { name: 'Dazed', short: 'Daze', text: 'Each stack makes one attack 50% likely to miss.' },
 };
 
 const statusName = (s) => STATUS_INFO[s].name;
