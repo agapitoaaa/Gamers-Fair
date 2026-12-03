@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Cosmoria</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Cosmoria</h1>
+      <span class="tag">Milestone 1 · rules lab</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="battle" aria-selected="true">Battle lab</button>
+      <button class="tab" role="tab" data-tab="nest" aria-selected="false">Nest lab</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="battle" class="panel">
+      <div class="controls">
+        <label>Your team <select id="teamA"></select></label>
+        <label>Opponent <select id="teamB"></select></label>
+        <label>Seed <input id="seed" type="number" value="1" min="1"></label>
+        <button id="run" class="primary">Run battle</button>
+        <button id="balance">Balance check</button>
+      </div>
+      <p class="hint">Both sides are played by a simple random AI for now. The same seed always replays the same battle.</p>
+      <div class="battle-grid">
+        <div class="teams" id="teams"></div>
+        <div class="logwrap">
+          <div id="result" class="result" hidden></div>
+          <ol id="log" class="log"></ol>
+        </div>
+      </div>
+      <div id="balanceOut" class="balance" hidden></div>
+    </section>
+
+    <section id="nest" class="panel" hidden>
+      <div class="controls">
+        <label>Parent 1 <select id="p1"></select></label>
+        <label>Parent 2 <select id="p2"></select></label>
+        <label>Seed <input id="nseed" type="number" value="1" min="1"></label>
+        <button id="roll" class="primary">Roll 20 children</button>
+      </div>
+      <p class="hint" id="nestInfo"></p>
+      <div class="parents" id="parents"></div>
+      <h2>Children</h2>
+      <div class="scroll"><table class="kids" id="kids"></table></div>
+    </section>
+  </main>
+
+  <script type="module" src="ui/lab.js"></script>
+</body>
+</html>

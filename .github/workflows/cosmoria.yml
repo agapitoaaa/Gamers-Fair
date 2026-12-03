@@ -1,0 +1,66 @@
+name: Cosmoria
+
+on:
+  pull_request:
+    paths:
+      - 'games/cosmoria/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/cosmoria.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'games/cosmoria/**'
+      - '.github/workflows/cosmoria.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm test -w cosmoria
+      - run: npm run sim -w cosmoria -- --balance
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win portable
+            file: games/cosmoria/dist/*.exe
+            name: Cosmoria-windows
+          - os: ubuntu-latest
+            target: --linux AppImage
+            file: games/cosmoria/dist/*.AppImage
+            name: Cosmoria-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the desktop app
+        run: npm run dist -w cosmoria -- ${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 14
