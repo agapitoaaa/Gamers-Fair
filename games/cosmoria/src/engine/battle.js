@@ -296,6 +296,12 @@ function playCard(state, actor, card, isCombo) {
       say(state, `${who.name} heals ${healed}.`, { type: 'heal', uid: who.uid, amount: healed });
     }
   }
+  if (fx.gainEnergy) {
+    const side = state.sides[actor.side];
+    const gained = Math.min(fx.gainEnergy, RULES.maxEnergy - side.energy);
+    side.energy += gained;
+    say(state, `${state.names[actor.side]} gains ${gained} energy.`, { type: 'energy', side: actor.side, uid: actor.uid, amount: gained });
+  }
   if (fx.drainEnergy && !enemySide.drained && enemySide.energy > 0) {
     const lost = Math.min(fx.drainEnergy, enemySide.energy);
     enemySide.energy -= lost;

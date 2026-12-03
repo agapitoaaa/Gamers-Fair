@@ -11,10 +11,13 @@
   <header class="top">
     <div class="brand">
       <h1>Cosmoria</h1>
-      <span class="tag">Milestone 2 · battle screen</span>
+      <span class="tag">Seed shop preview</span>
     </div>
     <nav class="tabs" role="tablist">
+      <span class="dew-pill" title="Dew, the game's currency"><span class="dew-drop"></span><b id="dewTop"></b> Dew</span>
       <button class="tab" role="tab" data-tab="play" aria-selected="true">Battle</button>
+      <button class="tab" role="tab" data-tab="shop" aria-selected="false">Shop</button>
+      <button class="tab" role="tab" data-tab="team" aria-selected="false">My Cosmi</button>
       <button class="tab" role="tab" data-tab="battle" aria-selected="false">Battle lab</button>
       <button class="tab" role="tab" data-tab="nest" aria-selected="false">Nest lab</button>
     </nav>
@@ -23,11 +26,11 @@
   <main>
     <section id="play" class="panel">
       <div id="setup" class="setup">
-        <h2>Choose your team</h2>
-        <div class="picks" id="pickA"></div>
+        <h2>Your team</h2>
+        <div id="myTeam" class="my-team"></div>
         <h2>Choose your opponent</h2>
         <div class="picks" id="pickB"></div>
-        <p class="hint">The opponent plays random cards for now. A smarter AI arrives in milestone 3.</p>
+        <p class="hint">The opponent plays random cards for now. A smarter AI arrives in milestone 3. Win for 50 Dew, lose for 15.</p>
         <button id="startBattle" class="primary big">Start battle</button>
       </div>
 
@@ -48,6 +51,7 @@
           <div class="order-bar"><span class="order-label">Turn order</span><ol id="order" class="order" aria-label="Turn order, fastest first"></ol></div>
           <div class="side side-a" id="sideA"></div>
           <div class="side side-b" id="sideB"></div>
+          <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
           <div id="banner" class="banner"></div>
           <div id="logBox" class="logbox" hidden><ol id="battleLog"></ol></div>
         </div>
@@ -69,6 +73,7 @@
           <div class="over-box">
             <h2 id="overTitle"></h2>
             <p id="overText"></p>
+            <p id="overReward" class="over-reward"></p>
             <div class="over-actions">
               <button id="rematch" class="primary">Rematch</button>
               <button id="newTeams">Change teams</button>
@@ -76,6 +81,36 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="shop" class="panel" hidden>
+      <div class="shop-head">
+        <div>
+          <h2>Stargazer's Stall</h2>
+          <p class="hint" id="shopIntro"></p>
+        </div>
+        <span class="dew-big"><span class="dew-drop"></span><b id="dewShop"></b> Dew</span>
+      </div>
+      <div id="seeds" class="seeds"></div>
+      <div id="hatch" class="hatch" hidden>
+        <div class="hatch-box">
+          <div id="hatchSeed" class="hatch-seed"></div>
+          <div id="hatchReveal"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="team" class="panel" hidden>
+      <div class="shop-head">
+        <div>
+          <h2>Battle team</h2>
+          <p class="hint" id="teamNote"></p>
+        </div>
+        <span class="dew-big"><span class="dew-drop"></span><b id="dewTeam"></b> Dew</span>
+      </div>
+      <div id="teamSlots" class="team-slots"></div>
+      <div class="coll-head"><h2>All my Cosmi (<span id="collectionCount"></span>)</h2><button id="toShop">Buy seeds</button></div>
+      <div id="collection" class="collection"></div>
     </section>
 
     <section id="battle" class="panel" hidden>

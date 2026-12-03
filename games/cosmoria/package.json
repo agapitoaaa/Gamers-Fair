@@ -1,7 +1,7 @@
 {
   "name": "cosmoria",
   "productName": "Cosmoria",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Cosmoria: collect, breed and battle Cosmi. A Gamers Fair game.",
   "private": true,
   "type": "module",

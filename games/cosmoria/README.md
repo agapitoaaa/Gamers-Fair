@@ -44,15 +44,16 @@ tools/      command-line simulator
 
 The engine has no screen code on purpose, so the same rules can run on a server for PvP later.
 
-## How to play (milestone 2)
+## How to play
 
-1. On the **Battle** tab, pick one of the 3 starter teams and an opponent, then press **Start battle**.
-2. Each Cosmi's body parts are its cards. Click a card to plan it, or drag it onto the Cosmi that owns it. Each card costs energy (the gold number), and each Cosmi can play up to 4 cards a round.
-3. Press **End turn** (or Enter). Both sides' cards then play out fastest Cosmi first, with hit numbers, shields and status icons. Press **Skip replay** (or Space) to jump to the end of the round.
-4. Knock out all 3 enemy Cosmi to win. From round 10, overtime drains everyone so battles always end.
+1. **Shop.** A new Warden gets 300 Dew. On the **Shop** tab, buy 3 star-seeds (100 Dew each) of any classes you like. Each seed hatches a Cosmi of that class with random parts, so every hatch is different. You can name it as it hatches.
+2. **My Cosmi.** Your first 3 Cosmi join your team automatically. Swap team members and choose who stands in the front row (takes hits first).
+3. **Battle.** Pick an opponent and press **Start battle**. Each Cosmi's body parts are its cards. Click a card to plan it, or drag it onto the Cosmi that owns it. Each card costs energy (the gold number), and each Cosmi can play up to 4 cards a round. Some cards give energy back.
+4. Press **End turn** (or Enter). Cards play out fastest Cosmi first. Every card has its own attack: maw cards bite, tail cards whip, horn and back cards gore or fire class attacks (fireballs, water jets, lightning, wind blades, thorns, boulders, sunbeams, moon crescents). Press **Skip replay** (or Space) to jump to the end of the round.
+5. Knock out all 3 enemy Cosmi to win. A win pays 50 Dew, a draw 25 and a loss 15. From round 10, overtime drains everyone so battles always end.
 
-Hover a status icon to see what it does. The **Log** button shows every hit in text. The **Battle lab** and **Nest lab** tabs are the milestone 1 rules lab.
+Your Dew, Cosmi and team are saved on your computer. Hover a status icon to see what it does. The **Log** button shows every hit in text. The **Battle lab** and **Nest lab** tabs are the milestone 1 rules lab.
 
 ## Status
 
-Milestone 2 of 5: the battle screen, against an opponent that plays random cards. Next: a smarter AI (milestone 3), then collection and nest screens.
+Milestone 2.5: seed shop, saved collection, energy cards and card-based attack animations, against an opponent that plays random cards. Next: a smarter AI and balance (milestone 3), then the nest screen.

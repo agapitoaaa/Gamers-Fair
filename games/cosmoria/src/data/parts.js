@@ -1,6 +1,7 @@
 // Body parts for Cosmoria. Four slots give a battle card (maw, horn, back, tail).
 // Two slots are looks and stats only (eyes, crest).
-// First playable set: 8 classes x 4 card slots x 2 options = 64 card parts.
+// First playable set: 8 classes x 4 card slots x 2 options = 64 card parts,
+// plus energy parts as a third option for Root, Tide, Spark and Solar.
 
 export const CARD_SLOTS = ['maw', 'horn', 'back', 'tail'];
 export const LOOK_SLOTS = ['eyes', 'crest'];
@@ -16,6 +17,7 @@ export const SLOTS = [...CARD_SLOTS, ...LOOK_SLOTS];
 //   { targetBack: true }                         aims at the back row first
 //   { pierce: true }                             ignores shields
 //   { splash: 20 }                               also hits another enemy for this much
+//   { gainEnergy: 1 }                            your side gains energy now (kept for later rounds, up to the max)
 
 // [class, slot, option, part name, card name, energy, damage, shield, effect]
 const CARD_ROWS = [
@@ -91,6 +93,11 @@ const CARD_ROWS = [
   ['lunar', 'back', 2, 'Dusk Mantle', 'Dusk Shroud', 1, 0, 70, null],
   ['lunar', 'tail', 1, 'Shadow Tail', 'Shade Whip', 1, 50, 0, { status: 'dazed', on: 'target' }],
   ['lunar', 'tail', 2, 'Eclipse Tail', 'Eclipse Lash', 1, 45, 0, { targetBack: true }],
+  // Energy parts: these cards give energy back, so a team can save up for big cards.
+  ['root', 'back', 3, 'Sapwell Bark', 'Sap Well', 0, 0, 0, { heal: 20, on: 'self', gainEnergy: 1 }],
+  ['tide', 'tail', 3, 'Siphon Fin', 'Riptide Siphon', 1, 40, 0, { gainEnergy: 1 }],
+  ['spark', 'back', 3, 'Dynamo Shell', 'Overcharge', 0, 0, 20, { gainEnergy: 1 }],
+  ['solar', 'horn', 3, 'Sun Antenna', 'Solar Charge', 1, 20, 0, { gainEnergy: 2 }],
 ];
 
 // [class, slot, option, part name]

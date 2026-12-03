@@ -1,5 +1,8 @@
 // Entry point: tab switching, then each screen sets itself up.
+import './shop-screen.js';
+import './team-screen.js';
 import './battle-screen.js';
+import { getProfile, onChange } from './store.js';
 import './lab.js';
 
 for (const tab of document.querySelectorAll('.tab')) {
@@ -8,3 +11,10 @@ for (const tab of document.querySelectorAll('.tab')) {
     for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== tab.dataset.tab;
   });
 }
+
+const showDew = () => { document.getElementById('dewTop').textContent = getProfile().dew; };
+onChange(showDew);
+showDew();
+
+// A brand-new Warden starts in the shop to hatch their first team.
+if (getProfile().collection.length === 0) document.querySelector('.tab[data-tab="shop"]').click();
