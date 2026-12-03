@@ -3,12 +3,13 @@
 // then the round replays step by step with hit numbers and status icons.
 
 import { CLASSES } from '../data/classes.js';
+import { getPart } from '../data/parts.js';
 import { STARTER_TEAMS, AI_TEAMS, teamRoster } from '../data/starters.js';
 import { createBattle, resolveRound, snapshot, cardOf, unitById, RULES } from '../engine/battle.js';
 import { randomPlan } from '../engine/ai.js';
 import { createRng } from '../engine/rng.js';
 import { emptyPlan, toggleCard, blockReason, energyLeft, toEnginePlan } from '../engine/plan.js';
-import { cosmiSvg } from './cosmi-art.js';
+import { cosmiSvg, partArt } from './cosmi-art.js';
 import { esc, cardText, STATUS_INFO } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
@@ -130,6 +131,7 @@ function cardHtml(inst, { planned = 0, reason = null, mini = false } = {}) {
     ${planned ? `<span class="order">${planned}</span>` : ''}
     <span class="owner">${esc(owner.name)}</span>
     <span class="cname">${esc(card.name)}</span>
+    <span class="cart">${partArt(card.id, owner.body)}<span class="cslot">${esc(getPart(card.id).name)}</span></span>
     <span class="cstats">${stats}</span>
     <span class="ctext">${esc(cardText(card))}</span>
     <span class="cclass">${esc(cls.name)}</span>

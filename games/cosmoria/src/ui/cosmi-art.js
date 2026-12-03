@@ -163,3 +163,24 @@ export function cosmiSvg(cosmi, { flip = false, label = cosmi.name } = {}) {
   const inner = cosmiLayers(cosmi);
   return `<svg class="cosmi-art" viewBox="0 10 200 160" role="img" aria-label="${esc(label)}">${flip ? `<g transform="translate(200 0) scale(-1 1)">${inner}</g>` : inner}</svg>`;
 }
+
+// Close-up art for a card: the part that gives the card, drawn on the Cosmi that owns it.
+// The view is cropped around the part's slot.
+const CROP = { horn: '30 14 140 76', back: '6 28 192 112', tail: '96 32 104 128', maw: '52 98 96 46' };
+
+export function partArt(partId, bodyClass) {
+  const part = getPart(partId);
+  const o = option(part.id);
+  const pal = PALETTE[part.class];
+  const [c, light] = PALETTE[bodyClass];
+  const draw = (table) => (table[part.class] ? table[part.class](pal, o) : '');
+  let inner;
+  switch (part.slot) {
+    case 'horn': inner = body(c, light) + draw(HORN) + eyes(bodyClass, 1); break;
+    case 'back': inner = draw(BACK_BEHIND) + body(c, light) + draw(BACK_FRONT); break;
+    case 'tail': inner = draw(TAIL) + body(c, light); break;
+    case 'maw': inner = body(c, light) + eyes(bodyClass, 1) + draw(MAW); break;
+    default: inner = body(c, light);
+  }
+  return `<svg class="part-art" viewBox="${CROP[part.slot] || '0 10 200 160'}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${inner}</svg>`;
+}
