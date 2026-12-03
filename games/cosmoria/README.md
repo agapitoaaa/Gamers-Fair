@@ -5,13 +5,17 @@ Collect, breed and battle Cosmi, slime creatures born from fallen star-seeds. Co
 - Design doc: Cosmoria GDD v0.1 (Claude Doc, shared in the project)
 - Build plan: Cosmoria first playable build plan (Claude Doc)
 
-## Play the latest build
+## Install and stay up to date
 
-Every pull request and every push to `main` builds the desktop app on GitHub:
+Install once, and the game updates itself after that:
 
-1. Open the **Actions** tab, then the latest **Cosmoria** run.
-2. Under **Artifacts**, download **Cosmoria-windows** (a single `.exe`, no install needed) or **Cosmoria-linux** (an `.AppImage`).
-3. Windows shows "Windows protected your PC" because the app is not code-signed (signing costs money). Click **More info**, then **Run anyway**.
+1. Download from the [cosmoria-latest release](https://github.com/agapitoaaa/Gamers-Fair/releases/tag/cosmoria-latest): **Cosmoria-Setup.exe** for Windows, or **Cosmoria.AppImage** for Linux (mark it executable).
+2. Windows shows "Windows protected your PC" because the app is not code-signed (signing costs money). Click **More info**, then **Run anyway**. The installer needs no admin rights and adds a Start menu shortcut.
+3. Each time a new version merges to `main` with a higher version number, GitHub publishes it. The game checks on start and every 4 hours, downloads it in the background, and offers **Restart now**. If you pick **Later**, it installs when you close the game.
+
+To try a pull request before it merges, open the PR's **Cosmoria** check run and download **Cosmoria-windows** or **Cosmoria-linux** under **Artifacts**. Installing a PR build is fine: the next release replaces it.
+
+Releasing a new version: bump `version` in this folder's `package.json` in the PR. Merges without a version bump don't publish anything.
 
 ## Run from source
 

@@ -30,13 +30,33 @@
       "package.json"
     ],
     "win": {
-      "target": "portable",
-      "artifactName": "Cosmoria-${version}-windows.exe"
+      "target": "nsis",
+      "artifactName": "Cosmoria-Setup.exe"
     },
     "linux": {
       "target": "AppImage",
       "category": "Game",
-      "artifactName": "Cosmoria-${version}-linux.AppImage"
+      "artifactName": "Cosmoria.AppImage"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/agapitoaaa/Gamers-Fair/releases/download/cosmoria-latest"
+      }
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "shortcutName": "Cosmoria"
     }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/agapitoaaa/Gamers-Fair.git",
+    "directory": "games/cosmoria"
   }
 }
