@@ -1,0 +1,57 @@
+:root {
+  --bg: #11122b;
+  --panel: #1a1c3d;
+  --line: #2e3163;
+  --ink: #f3efe6;
+  --soft: #b9b8d6;
+  --gold: #ffcf5a;
+  --good: #7bd36a;
+  --bad: #ff7a6b;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 20% -40%, #2c2f6b, var(--bg) 70%); flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 12px; }
+h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+h2 { font-size: 18px; margin: 20px 0 8px; }
+.tag { color: var(--soft); font-size: 13px; }
+.tabs { display: flex; gap: 6px; }
+.tab { background: transparent; color: var(--soft); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font: inherit; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--gold); color: #14132a; border-color: var(--gold); font-weight: 600; }
+main { padding: 20px 24px 40px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+label { display: grid; gap: 4px; color: var(--soft); font-size: 13px; }
+select, input { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; min-width: 160px; }
+input[type="number"] { min-width: 90px; width: 90px; }
+button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 9px 16px; font: inherit; cursor: pointer; }
+button:hover { border-color: var(--soft); }
+button.primary { background: var(--gold); color: #14132a; border-color: var(--gold); font-weight: 600; }
+.hint { color: var(--soft); font-size: 13px; margin: 10px 0 16px; }
+.battle-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.teams { display: grid; gap: 16px; }
+.team h3 { margin: 0 0 8px; font-size: 16px; }
+.cosmi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left-width: 5px; }
+.cosmi .name { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.cosmi .meta { color: var(--soft); font-size: 12.5px; }
+.cards { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #14132a; border: 1px solid var(--line); white-space: nowrap; }
+.chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.bar { height: 6px; background: #14132a; border-radius: 99px; margin-top: 6px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--good); }
+.logwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; max-height: calc(100vh - 230px); min-height: 300px; overflow: auto; }
+.result { font-size: 18px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
+.log { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.log li { padding: 2px 0; }
+.log li.round { margin-top: 10px; color: var(--gold); font-weight: 600; }
+.log li.sum { color: var(--soft); font-size: 12.5px; padding-left: 12px; }
+.log li.faint { color: var(--bad); }
+.log li.end { color: var(--gold); font-weight: 700; }
+.balance { margin-top: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--soft); font-weight: 600; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.parents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.err { color: var(--bad); }
+@media (max-width: 900px) { .battle-grid, .parents { grid-template-columns: minmax(0, 1fr); } .logwrap { max-height: none; } }

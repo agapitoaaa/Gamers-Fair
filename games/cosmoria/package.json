@@ -1,0 +1,42 @@
+{
+  "name": "cosmoria",
+  "productName": "Cosmoria",
+  "version": "0.1.0",
+  "description": "Cosmoria: collect, breed and battle Cosmi. A Gamers Fair game.",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": "Gamers Fair",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "sim": "node tools/sim.js",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.gamersfair.cosmoria",
+    "productName": "Cosmoria",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**",
+      "src/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "Cosmoria-${version}-windows.exe"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "artifactName": "Cosmoria-${version}-linux.AppImage"
+    }
+  }
+}

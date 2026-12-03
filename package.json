@@ -1,0 +1,13 @@
+{
+  "name": "gamers-fair",
+  "private": true,
+  "description": "A collection of games. Each game is a self-contained module under games/.",
+  "workspaces": [
+    "games/*"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "cosmoria": "npm start -w cosmoria",
+    "cosmoria:sim": "npm run sim -w cosmoria"
+  }
+}
