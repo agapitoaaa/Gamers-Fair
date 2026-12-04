@@ -151,6 +151,7 @@ function paintUnits(snap) {
     el.querySelector('.hp-fill').dataset.level = pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'high';
     el.querySelector('.hp-shield').style.width = `${Math.min(100, Math.round((v.shield / u.maxHp) * 100))}%`;
     el.querySelector('.hp-text').textContent = v.fainted ? 'Fainted' : v.lastBreath ? `Last Breath · ${v.lastBreath}` : `${v.hp}/${u.maxHp}${v.shield ? ` +${v.shield}` : ''}`;
+    el.querySelector('.hp').title = v.shield ? `${v.shield} shield, lasts ${v.shieldTicks > 1 ? 'through next round' : 'until the end of this round'}` : '';
     el.classList.toggle('fainted', v.fainted);
     el.classList.toggle('breath', !!v.lastBreath && !v.fainted);
     el.classList.toggle('shielded', v.shield > 0 && !v.fainted);
@@ -444,6 +445,7 @@ async function playEvent(ev) {
       if (ev.amount > 0) { effect(ev.uid, 'spark', '#ffcf5a', 5); float(ev.uid, `+${ev.amount} energy`, 'energy'); }
       return pause(420);
     case 'draw': return pause(150);
+    case 'shieldFade': paintUnits(ev.after); float(ev.uid, 'Shield fades', 'miss'); return pause(260);
     case 'overtime': banner(`Overtime: everyone loses ${Math.round(ev.pct * 100)}% health`, 'var(--bad)'); replay($('field'), 'quake'); paintUnits(ev.after); return pause(750);
     default: paintUnits(ev.after); return pause(100);
   }

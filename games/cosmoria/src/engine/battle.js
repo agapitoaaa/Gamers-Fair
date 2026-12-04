@@ -29,6 +29,9 @@ export const RULES = {
   overtimeStartPct: 0.1,
   overtimeStepPct: 0.05,
   maxRounds: 30,
+  // Shield lasts the rest of the round it was gained in plus the whole next round.
+  // New shield adds on top and restarts the timer.
+  shieldTicks: 2,
 };
 
 // Status length in end-of-round ticks. 2 means "the rest of this round and all of the next".
@@ -85,7 +88,7 @@ function makeSide(key, team) {
       const maxHp = maxHpFor(stats);
       return {
         uid: `${key}${i}`, side: key, name: cosmi.name, body: cosmi.body, cosmi, row: row || (i === 0 ? 'front' : 'back'),
-        stats, maxHp, hp: maxHp, shield: 0, statuses: {}, stacks: {}, lastBreath: 0, usedLastBreath: false, fainted: false,
+        stats, maxHp, hp: maxHp, shield: 0, shieldTicks: 0, statuses: {}, stacks: {}, lastBreath: 0, usedLastBreath: false, fainted: false,
       };
     }),
   };
@@ -101,7 +104,7 @@ export function snapshot(state) {
   const units = {};
   for (const key of ['A', 'B']) {
     for (const u of state.sides[key].units) {
-      units[u.uid] = { hp: u.hp, shield: u.shield, lastBreath: u.lastBreath, fainted: u.fainted, statuses: { ...u.statuses }, stacks: { ...u.stacks } };
+      units[u.uid] = { hp: u.hp, shield: u.shield, shieldTicks: u.shieldTicks || 0, lastBreath: u.lastBreath, fainted: u.fainted, statuses: { ...u.statuses }, stacks: { ...u.stacks } };
     }
   }
   return { units, energy: { A: state.sides.A.energy, B: state.sides.B.energy } };
@@ -241,6 +244,7 @@ function playCard(state, actor, card, isCombo) {
     const receivers = fx.shieldTo === 'allies' ? livingAllies(state, actor) : fx.shieldTo === 'ally' ? [lowestAlly(state, actor)] : [actor];
     for (const r of receivers) {
       r.shield += card.shield;
+      r.shieldTicks = RULES.shieldTicks;
       say(state, `${r.name} gains ${card.shield} shield.`, { type: 'shield', uid: r.uid, amount: card.shield });
     }
   }
@@ -363,6 +367,7 @@ function faint(state, unit) {
   unit.lastBreath = 0;
   unit.hp = 0;
   unit.shield = 0;
+  unit.shieldTicks = 0;
   unit.statuses = {};
   unit.stacks = {};
   const side = state.sides[unit.side];
@@ -401,7 +406,14 @@ function endRound(state) {
       u.statuses[s] -= 1;
       if (u.statuses[s] <= 0) { delete u.statuses[s]; delete u.stacks[s]; }
     }
-    u.shield = 0;
+    if (u.shield > 0) {
+      u.shieldTicks = (u.shieldTicks || 1) - 1;
+      if (u.shieldTicks <= 0) {
+        if (u.shield) say(state, `${u.name}'s shield fades.`, { type: 'shieldFade', uid: u.uid });
+        u.shield = 0;
+        u.shieldTicks = 0;
+      }
+    }
   }
   checkWinner(state);
   if (state.over) return;

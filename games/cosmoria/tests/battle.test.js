@@ -101,3 +101,14 @@ test('overtime guarantees battles end even when nobody plays', () => {
   while (!s.over) resolveRound(s, [], []);
   assert.ok(s.round < RULES.maxRounds);
 });
+
+test('shield lasts the round it was gained and all of the next, then fades', () => {
+  const s = newBattle();
+  const card = Object.values(PARTS).map((p) => p.card).find((c) => c && c.shield > 0 && c.cost <= RULES.startEnergy && !(c.effect || {}).shieldTo && !c.damage);
+  const owner = s.sides.A.units[0];
+  s.sides.A.hand.push({ iid: 'test-shield', cardId: card.id, owner: owner.uid });
+  resolveRound(s, [{ uid: owner.uid, cards: ['test-shield'] }], []);
+  assert.equal(owner.shield, card.shield, 'shield is still up in the next round');
+  resolveRound(s, [], []);
+  assert.equal(owner.shield, 0, 'shield fades after the next round');
+});
