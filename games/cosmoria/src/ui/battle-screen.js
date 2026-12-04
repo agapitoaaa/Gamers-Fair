@@ -15,6 +15,9 @@ import { cosmiSvg, partArt } from './cosmi-art.js';
 import { esc, cardText, STATUS_INFO } from './cards.js';
 import { sceneSvg, SCENE_FOR_CLASS } from './scene.js';
 import { cardFace } from './cosmi-info.js';
+import { play as sfx } from './sound.js';
+import { STAGES, getStage } from '../data/story.js';
+import { stageTeam, finishStage, stageReward } from '../engine/story.js';
 import { attack, impact, splash, support } from './attack-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -99,15 +102,16 @@ function leaveLandscape() {
 $('stayUpright').addEventListener('click', () => document.body.classList.add('upright-ok'));
 
 // A new random opponent is rolled for each battle; Rematch keeps the same one.
+// A story stage brings its own fixed team and AI level.
 function startBattle({ rematch = false } = {}) {
   const p = getProfile();
   if (!teamReady(p)) return;
   const seed = (Date.now() % 2147483646) + 1;
-  if (!rematch || !game.foe) game.foe = randomTeam(game.pick.B, createRng(seed * 17 + 3));
+  if (!rematch || !game.foe) { game.stage = null; game.foe = randomTeam(game.pick.B, createRng(seed * 17 + 3)); }
   const b = game.foe;
   game.state = createBattle({ teamA: teamRosterOf(p), teamB: b.roster, seed, names: { A: 'Your team', B: b.name } });
   game.rewarded = false;
-  game.level = p.aiLevel || 'normal';
+  game.level = game.stage ? game.stage.level : p.aiLevel || 'normal';
   game.tier = b.tier;
   game.brain = createRng(seed * 31 + 7);
   game.draft = emptyPlan(game.state, 'A');
@@ -125,6 +129,15 @@ function startBattle({ rematch = false } = {}) {
 }
 
 $('startBattle').addEventListener('click', () => startBattle());
+
+export function startStoryBattle(id) {
+  const stage = getStage(id);
+  if (!stage || !teamReady(getProfile())) return;
+  game.stage = stage;
+  game.foe = stageTeam(stage);
+  showTab('play');
+  startBattle({ rematch: true });
+}
 
 // ---------- Field ----------
 
@@ -219,7 +232,7 @@ function paintEnergy() {
   const left = game.busy ? s.sides.A.energy : energyLeft(s, 'A', game.draft);
   const orbs = Array.from({ length: RULES.maxEnergy }, (_, i) => `<span class="orb${i < left ? ' full' : i < s.sides.A.energy ? ' spent' : ''}"></span>`).join('');
   $('energy').innerHTML = `<span class="energy-num">${left}</span><span class="orbs">${orbs}</span>`;
-  $('round').textContent = `Round ${s.round}`;
+  $('round').textContent = `${game.stage ? `${game.stage.name} · ` : ''}Round ${s.round}`;
   $('enemyHand').textContent = s.sides.B.hand.length;
   const star = s.round <= 3 ? 'Dawn: Solar cards +10%' : s.round >= 5 ? 'Night: Lunar cards +10%' : 'Dusk';
   $('starlight').textContent = s.round >= RULES.overtimeRound ? `Overtime · ${star}` : star;
@@ -415,8 +428,16 @@ async function ally(uid, color) {
   await support($('fxLayer'), unitEl(game.actor), unitEl(uid), color);
 }
 
+// Sounds for each event, skipped while a replay is fast-forwarded.
+const EVENT_SOUND = { play: 'card', shield: 'shield', status: 'status', miss: 'miss', fizzle: 'miss', lastBreath: 'laststand', faint: 'faint', drain: 'status', overtime: 'crit' };
+
 async function playEvent(ev) {
   const name = (uid) => unitById(game.state, uid).name;
+  if (!game.fast) {
+    if (EVENT_SOUND[ev.type]) sfx(EVENT_SOUND[ev.type]);
+    if (ev.type === 'heal' && ev.amount > 0) sfx('heal');
+    if (ev.type === 'energy' && ev.amount > 0) sfx('energy');
+  }
   switch (ev.type) {
     case 'play': {
       document.querySelectorAll('.unit.acting').forEach((el) => el.classList.remove('acting'));
@@ -454,6 +475,7 @@ async function playEvent(ev) {
         }
         impact(layer, target, game.card.cls, { big: ev.crit });
       }
+      if (!game.fast) sfx(ev.amount - ev.blocked <= 0 && ev.blocked ? 'block' : ev.crit ? 'crit' : 'hit');
       if (!ev.splash) game.lastTarget = ev.uid;
       paintUnits(ev.after);
       replay(target, 'hit');
@@ -533,11 +555,28 @@ function showOver() {
     : won ? `${s.names.A} beat ${s.names.B} in ${s.round} rounds.` : `${s.names.B} won in ${s.round} rounds. Try a different plan or team.`;
   const result = s.winner === 'draw' ? 'draw' : won ? 'win' : 'loss';
   $('over').dataset.result = result;
+  if (!game.rewarded) sfx(won ? 'win' : 'lose');
+  const stage = game.stage;
   if (!game.rewarded) {
     game.rewarded = true;
-    update((p) => rewardBattle(p, result, game.level, game.tier));
+    if (stage) {
+      const before = getProfile();
+      game.storyResult = finishStage(before, stage.id, result);
+      update(() => game.storyResult.profile);
+    } else {
+      update((p) => rewardBattle(p, result, game.level, game.tier));
+    }
   }
-  $('overReward').textContent = `+${rewardFor(result, game.level, game.tier)} Dew (you have ${getProfile().dew})`;
+  const gained = stage ? game.storyResult.dew : rewardFor(result, game.level, game.tier);
+  const firstClear = stage && game.storyResult.firstClear;
+  const next = stage && won ? STAGES.find((s) => s.id === stage.id + 1) : null;
+  $('overReward').textContent = `${firstClear ? `${stage.name} cleared! ` : ''}+${gained} Dew (you have ${getProfile().dew})`;
+  if (firstClear && stage.id === STAGES[STAGES.length - 1].id) $('overText').textContent = 'The oldest Cosmi bow to your team. The first chapter of the story is complete.';
+  $('rematch').textContent = stage ? (won ? 'Play again' : 'Try again') : 'Rematch';
+  $('newTeams').textContent = stage ? 'Back to map' : 'Change teams';
+  $('nextStage').hidden = !next;
+  if (next) $('nextStage').textContent = `Next: ${next.name}`;
+  $('rematch').classList.toggle('primary', !next);
   $('over').hidden = false;
 }
 
@@ -549,10 +588,17 @@ function backToSetup() {
   game.state = null;
   renderSetup();
 }
-$('newTeams').addEventListener('click', backToSetup);
+$('newTeams').addEventListener('click', () => {
+  const story = !!game.stage;
+  backToSetup();
+  if (story) showTab('story');
+});
+$('nextStage').addEventListener('click', () => startStoryBattle(game.stage.id + 1));
 $('forfeit').addEventListener('click', () => {
   if (game.busy) return;
+  const story = !!game.stage;
   backToSetup();
+  if (story) showTab('story');
 });
 $('toggleLog').addEventListener('click', () => {
   const box = $('logBox');

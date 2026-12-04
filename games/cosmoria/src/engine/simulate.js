@@ -6,6 +6,9 @@ import { aiPlan } from './ai.js';
 import { hatchSeed } from './seeds.js';
 import { CLASSES } from '../data/classes.js';
 import { createRng } from './rng.js';
+import { randomTeam } from '../data/starters.js';
+import { STAGES } from '../data/story.js';
+import { stageTeam } from './story.js';
 
 export function simulateBattle({ teamA, teamB, seed = 1, names = { A: 'Player', B: 'Opponent' }, levels = { A: 'easy', B: 'easy' } }) {
   const state = createBattle({ teamA, teamB, seed, names });
@@ -49,4 +52,20 @@ export function classBalance({ battles = 500, level = 'normal', seed = 1 } = {})
     }
   }
   return { avgRounds: +(rounds / battles).toFixed(1), classes: Object.fromEntries(classes.map((c) => [c, Math.round((100 * stat[c].score) / stat[c].count)])) };
+}
+
+// How often a fresh team (three random seed hatches, played at Normal) beats each story stage.
+// The curve should fall from about 75-85% at stage 1 to about 20-25% at stage 10.
+export function storyCurve({ players = 60, seed = 900 } = {}) {
+  const teams = Array.from({ length: players }, (_, i) => randomTeam('rookie', createRng(seed + i * 7)).roster
+    .map((m, j) => ({ ...m, cosmi: { ...m.cosmi, id: `p${j}` } })));
+  return STAGES.map((st) => {
+    const foe = stageTeam(st);
+    let score = 0;
+    teams.forEach((teamA, i) => {
+      const s = simulateBattle({ teamA, teamB: foe.roster, seed: i + 1, levels: { A: 'normal', B: st.level } });
+      score += s.winner === 'A' ? 1 : s.winner === 'draw' ? 0.5 : 0;
+    });
+    return { id: st.id, name: st.name, level: st.level, tier: st.foes.tier, win: Math.round((100 * score) / players) };
+  });
 }

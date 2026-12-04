@@ -5,6 +5,7 @@ import { SEED_PRICE } from '../engine/seeds.js';
 import { buySeed, buyGeneLens, teamReady, TEAM_SIZE, GENE_LENS_PRICE } from '../engine/profile.js';
 import { createRng } from '../engine/rng.js';
 import { showHatch } from './hatch.js';
+import { play as sfx } from './sound.js';
 import { seedSvg } from './seed-art.js';
 import { esc } from './cards.js';
 import { getProfile, update, onChange, showTab } from './store.js';
@@ -54,6 +55,7 @@ $('seeds').addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   const result = buySeed(getProfile(), btn.dataset.cls, rng);
   if (result.error) return;
+  sfx('coin');
   update(() => result.profile);
   hatch(result.cosmi);
 });
@@ -76,7 +78,7 @@ function hatch(cosmi) {
 }
 
 $('items').addEventListener('click', (e) => {
-  if (e.target.closest('.buy-lens')) update(buyGeneLens);
+  if (e.target.closest('.buy-lens')) { sfx('coin'); update(buyGeneLens); }
 });
 
 onChange(renderShop);

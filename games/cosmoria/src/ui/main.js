@@ -3,6 +3,7 @@ import './shop-screen.js';
 import './team-screen.js';
 import './nest-screen.js';
 import './battle-screen.js';
+import './story-screen.js';
 import { getProfile, onChange } from './store.js';
 import './lab.js';
 
@@ -17,5 +18,5 @@ const showDew = () => { document.getElementById('dewTop').textContent = getProfi
 onChange(showDew);
 showDew();
 
-// A brand-new Warden starts in the shop to hatch their first team.
-if (getProfile().collection.length === 0) document.querySelector('.tab[data-tab="shop"]').click();
+// A brand-new Warden starts in the shop to hatch their first team; everyone else opens on the story map.
+document.querySelector(`.tab[data-tab="${getProfile().collection.length === 0 ? 'shop' : 'story'}"]`).click();

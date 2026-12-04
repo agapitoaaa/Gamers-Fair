@@ -88,14 +88,15 @@ const TEAM_WORDS = [
   ['Sprouts', 'Runners', 'Scouts', 'Gang', 'Wardens', 'Drifters', 'Band', 'Pack', 'Crew', 'Rangers', 'Nomads', 'Seekers'],
 ];
 
-export function randomTeam(tier, rng) {
+// classes and name can be fixed (story stages); otherwise both are rolled.
+export function randomTeam(tier, rng, { classes: fixed, name: fixedName } = {}) {
   if (!FOE_TIERS[tier]) throw new Error(`Unknown tier: ${tier}`);
-  const classes = rng.shuffle(Object.keys(CLASSES)).slice(0, 3);
+  const classes = fixed || rng.shuffle(Object.keys(CLASSES)).slice(0, 3);
   const opts = tier === 'veteran' ? { shownMatch: 1 } : {};
   const cosmi = classes.map((cls, i) => hatchSeed(cls, rng, { ...opts, id: `foe-${i}` }));
   // The sturdiest Cosmi stands in front, the next sturdiest in the middle.
   cosmi.sort((a, b) => cosmiStats(b).vigor - cosmiStats(a).vigor);
-  const name = `${rng.pick(TEAM_WORDS[0])} ${rng.pick(TEAM_WORDS[1])}`;
+  const name = fixedName || `${rng.pick(TEAM_WORDS[0])} ${rng.pick(TEAM_WORDS[1])}`;
   return {
     name, tier,
     roster: cosmi.map((c, i) => ({ cosmi: c, row: ['front', 'middle', 'back'][i] })),
