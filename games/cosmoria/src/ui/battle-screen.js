@@ -141,7 +141,7 @@ function unitShell(u, spot, i) {
       <div class="plate-name"><span class="uname">${esc(u.name)}</span><span class="uclass">${esc(cls.name)}</span></div>
       <div class="hp-row">
         <span class="shield-badge" aria-hidden="true"><svg viewBox="0 0 20 22"><path d="M10 1 2 4v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V4z"/></svg><b></b></span>
-        <div class="hp" style="--tick:${((50 / u.maxHp) * 100).toFixed(2)}%"><span class="hp-lag"></span><span class="hp-fill"></span><span class="hp-shield"></span><span class="hp-ticks"></span><span class="hp-text"></span></div>
+        <div class="hp"><span class="hp-lag"></span><span class="hp-fill"></span><span class="hp-shield"></span><span class="hp-text"></span></div>
       </div>
       <div class="statuses"></div>
     </div>
