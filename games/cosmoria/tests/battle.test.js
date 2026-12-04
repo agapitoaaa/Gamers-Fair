@@ -8,12 +8,14 @@ import { simulateBattle } from '../src/engine/simulate.js';
 
 const newBattle = (seed = 1) => createBattle({ teamA: teamRoster(STARTER_TEAMS[0]), teamB: teamRoster(AI_TEAMS[1]), seed });
 
-test('data: 64 card parts, 2 per class per card slot', () => {
+test('data: 64 core card parts (2 per class per card slot) plus energy parts', () => {
   const cards = Object.values(PARTS).filter((p) => p.card);
-  assert.equal(cards.length, 64);
+  const core = cards.filter((p) => !p.id.endsWith('-3'));
+  assert.equal(core.length, 64);
   for (const cls of ['root', 'stone', 'tide', 'gale', 'ember', 'spark', 'solar', 'lunar']) {
-    for (const slot of CARD_SLOTS) assert.equal(cards.filter((p) => p.class === cls && p.slot === slot).length, 2, `${cls} ${slot}`);
+    for (const slot of CARD_SLOTS) assert.equal(core.filter((p) => p.class === cls && p.slot === slot).length, 2, `${cls} ${slot}`);
   }
+  assert.ok(cards.filter((p) => p.card.effect && p.card.effect.gainEnergy).length >= 4);
 });
 
 test('class loop: Grove > Current > Blaze > Grove, Cosmic neutral, Solar and Lunar rivals', () => {

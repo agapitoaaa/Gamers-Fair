@@ -29,6 +29,7 @@ export function cardText(card) {
     out.push(fx.on === 'target' ? `Makes the target ${s}.` : fx.on === 'allies' ? `All allies become ${s}.` : fx.on === 'ally' ? `The weakest ally becomes ${s}.` : `Becomes ${s}.`);
   }
   if (fx.heal) out.push(fx.on === 'ally' ? `Heals the weakest ally ${fx.heal}.` : `Heals itself ${fx.heal}.`);
+  if (fx.gainEnergy) out.push(`Gain ${fx.gainEnergy} energy.`);
   if (fx.drainEnergy) out.push(`The enemy loses ${fx.drainEnergy} energy.`);
   if (fx.draw) out.push(fx.combo ? `Combo: draw ${fx.draw} card.` : `Draw ${fx.draw} card.`);
   return out.join(' ');

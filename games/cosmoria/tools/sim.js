@@ -2,8 +2,9 @@
 //   npm run sim                      one battle, Hearth Trio vs Cinder Gang, full log
 //   npm run sim -- tidewatch starfall 42
 //   npm run sim -- --balance        win rates for every pair of teams
+//   npm run sim -- --classes [level] win rate of each class across random hatched teams (level: easy, normal, hard)
 import { ALL_TEAMS, teamRoster } from '../src/data/starters.js';
-import { simulateBattle, balanceReport } from '../src/engine/simulate.js';
+import { simulateBattle, balanceReport, classBalance } from '../src/engine/simulate.js';
 import { describeCosmi } from '../src/engine/cosmi.js';
 
 const args = process.argv.slice(2);
@@ -13,7 +14,12 @@ const team = (id) => {
   return t;
 };
 
-if (args[0] === '--balance') {
+if (args[0] === '--classes') {
+  const level = args[1] || 'normal';
+  const r = classBalance({ level });
+  console.log(`Class win rates over 500 battles of random hatched teams (${level} AI on both sides), avg ${r.avgRounds} rounds\n`);
+  for (const [c, pct] of Object.entries(r.classes)) console.log(`${c.padEnd(6)} ${String(pct).padStart(3)}%`);
+} else if (args[0] === '--balance') {
   console.log('Win rates over 200 battles per pair (random AI on both sides)\n');
   for (let i = 0; i < ALL_TEAMS.length; i++) {
     for (let j = i + 1; j < ALL_TEAMS.length; j++) {

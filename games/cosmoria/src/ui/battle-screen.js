@@ -1,24 +1,27 @@
-// Milestone 2 battle screen: your 3 Cosmi against an AI team that plays random cards.
+// Battle screen: your 3 Cosmi against an AI team. Easy plays random cards; Normal and Hard plan ahead.
 // You pick cards from your hand (click, or drag onto the Cosmi that owns them), end the turn,
 // then the round replays step by step with hit numbers and status icons.
 
 import { CLASSES } from '../data/classes.js';
 import { getPart } from '../data/parts.js';
-import { STARTER_TEAMS, AI_TEAMS, teamRoster } from '../data/starters.js';
+import { AI_TEAMS, teamRoster } from '../data/starters.js';
+import { teamRosterOf, teamReady, rewardBattle, rewardFor, setAiLevel, AI_LEVELS, TEAM_SIZE } from '../engine/profile.js';
+import { getProfile, update, onChange, showTab } from './store.js';
 import { createBattle, resolveRound, snapshot, cardOf, unitById, turnOrder, swiftOf, RULES } from '../engine/battle.js';
-import { randomPlan } from '../engine/ai.js';
+import { aiPlan, DIFFICULTIES } from '../engine/ai.js';
 import { createRng } from '../engine/rng.js';
 import { emptyPlan, toggleCard, blockReason, energyLeft, toEnginePlan } from '../engine/plan.js';
 import { cosmiSvg, partArt } from './cosmi-art.js';
 import { esc, cardText, STATUS_INFO } from './cards.js';
 import { sceneSvg, SCENE_FOR_TEAM } from './scene.js';
+import { attack, impact, splash, support } from './attack-fx.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const game = {
   state: null, draft: null, brain: null, busy: false, fast: false, actor: null, seen: new Set(), order: null,
-  pick: { A: STARTER_TEAMS[0].id, B: AI_TEAMS[0].id },
+  pick: { B: AI_TEAMS[0].id },
 };
 
 // ---------- Team setup ----------
@@ -26,29 +29,58 @@ const game = {
 function teamCard(team, key) {
   const selected = game.pick[key] === team.id;
   const art = teamRoster(team).map(({ cosmi }) => `<div class="mini">${cosmiSvg(cosmi, { flip: key === 'B' })}<span>${esc(cosmi.name)}</span></div>`).join('');
+  const tier = team.tier === 'veteran' ? '<span class="tier veteran">Veteran · +20% Dew</span>' : '<span class="tier">Rookie</span>';
   return `<button class="team-pick${selected ? ' on' : ''}" data-key="${key}" data-team="${esc(team.id)}" aria-pressed="${selected}">
-    <strong>${esc(team.name)}</strong><div class="minis">${art}</div></button>`;
+    <span class="pick-head"><strong>${esc(team.name)}</strong>${tier}</span><div class="minis">${art}</div></button>`;
 }
 
 function renderSetup() {
-  $('pickA').innerHTML = STARTER_TEAMS.map((t) => teamCard(t, 'A')).join('');
+  const p = getProfile();
+  if (teamReady(p)) {
+    $('myTeam').innerHTML = `<div class="team-pick on static"><div class="minis">${teamRosterOf(p).map(({ cosmi, row }) =>
+      `<div class="mini">${cosmiSvg(cosmi)}<span>${esc(cosmi.name)}</span><small>${row}</small></div>`).join('')}</div>
+      <button class="link-btn" data-go="team">Change team</button></div>`;
+  } else {
+    const need = TEAM_SIZE - p.team.length;
+    $('myTeam').innerHTML = `<div class="need-team"><p>You need ${need} more Cosmi in your team before you can battle.</p>
+      <button class="primary" data-go="${p.collection.length >= TEAM_SIZE ? 'team' : 'shop'}">${p.collection.length >= TEAM_SIZE ? 'Pick your team' : 'Buy star-seeds'}</button></div>`;
+  }
+  $('startBattle').disabled = !teamReady(p);
   $('pickB').innerHTML = AI_TEAMS.map((t) => teamCard(t, 'B')).join('');
+  const level = p.aiLevel || 'normal';
+  $('levels').innerHTML = AI_LEVELS.map((l) => `<button class="level${l === level ? ' on' : ''}" data-level="${l}" aria-pressed="${l === level}">
+    <b>${DIFFICULTIES[l].name}</b><small>${esc(DIFFICULTIES[l].blurb)}</small></button>`).join('');
+  const tier = AI_TEAMS.find((t) => t.id === game.pick.B).tier;
+  $('rewardHint').textContent = `Win for ${rewardFor('win', level, tier)} Dew, draw for ${rewardFor('draw', level, tier)}, lose for ${rewardFor('loss', level, tier)}.`;
 }
 
-for (const id of ['pickA', 'pickB']) {
-  $(id).addEventListener('click', (e) => {
-    const btn = e.target.closest('.team-pick');
-    if (!btn) return;
-    game.pick[btn.dataset.key] = btn.dataset.team;
-    renderSetup();
-  });
-}
+$('levels').addEventListener('click', (e) => {
+  const btn = e.target.closest('.level');
+  if (btn) update((p) => setAiLevel(p, btn.dataset.level));
+});
+
+$('myTeam').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-go]');
+  if (btn) showTab(btn.dataset.go);
+});
+onChange(() => { if (!game.state) renderSetup(); });
+
+$('pickB').addEventListener('click', (e) => {
+  const btn = e.target.closest('.team-pick');
+  if (!btn) return;
+  game.pick.B = btn.dataset.team;
+  renderSetup();
+});
 
 function startBattle() {
-  const a = STARTER_TEAMS.find((t) => t.id === game.pick.A);
+  const p = getProfile();
+  if (!teamReady(p)) return;
   const b = AI_TEAMS.find((t) => t.id === game.pick.B);
   const seed = (Date.now() % 2147483646) + 1;
-  game.state = createBattle({ teamA: teamRoster(a), teamB: teamRoster(b), seed, names: { A: a.name, B: b.name } });
+  game.state = createBattle({ teamA: teamRosterOf(p), teamB: teamRoster(b), seed, names: { A: 'Your team', B: b.name } });
+  game.rewarded = false;
+  game.level = p.aiLevel || 'normal';
+  game.tier = b.tier;
   game.brain = createRng(seed * 31 + 7);
   game.draft = emptyPlan(game.state, 'A');
   game.busy = false;
@@ -334,6 +366,12 @@ function banner(text, color) {
 
 const pause = (ms) => (game.fast ? Promise.resolve() : wait(ms));
 
+// A heal or shield cast on another ally floats over from the caster.
+async function ally(uid, color) {
+  if (game.fast || !game.actor || game.actor === uid || game.actor[0] !== uid[0]) return;
+  await support($('fxLayer'), unitEl(game.actor), unitEl(uid), color);
+}
+
 async function playEvent(ev) {
   const name = (uid) => unitById(game.state, uid).name;
   switch (ev.type) {
@@ -344,7 +382,9 @@ async function playEvent(ev) {
       document.querySelectorAll('.tchip').forEach((c) => c.classList.toggle('now', c.dataset.uid === ev.uid));
       replay(el.querySelector('.body'), 'charge');
       game.actor = ev.uid;
+      game.lastTarget = null;
       const card = cardOf({ cardId: ev.card });
+      game.card = { cls: card.class, slot: getPart(ev.card).slot };
       game.cardColor = CLASSES[card.class].color;
       banner(`${name(ev.uid)} · ${card.name}`, game.cardColor);
       paintUnits(ev.after);
@@ -353,14 +393,25 @@ async function playEvent(ev) {
     case 'damage': {
       const target = unitEl(ev.uid);
       const actor = game.actor && unitEl(game.actor);
-      if (actor && !ev.splash && game.actor[0] !== ev.uid[0]) {
-        // The attacker lunges toward the target, then the hit lands.
-        const a = actor.getBoundingClientRect(), t = target.getBoundingClientRect();
-        actor.style.setProperty('--dx', `${(t.left - a.left) * 0.55}px`);
-        actor.style.setProperty('--dy', `${(t.top - a.top) * 0.55}px`);
-        replay(actor, 'lunge');
-        await pause(230);
+      const foe = actor && game.actor[0] !== ev.uid[0];
+      if (foe && !game.fast) {
+        const layer = $('fxLayer');
+        if (ev.splash && game.lastTarget && game.lastTarget !== ev.uid) {
+          await splash(layer, unitEl(game.lastTarget), target, game.card.cls);
+        } else {
+          // The card's own move: a bite, whip or gore up close, or a class projectile from range.
+          await attack(layer, {
+            actorEl: actor, targetEl: target, cls: game.card.cls, slot: game.card.slot,
+            lunge: (dx, dy) => {
+              actor.style.setProperty('--dx', `${dx}px`);
+              actor.style.setProperty('--dy', `${dy}px`);
+              replay(actor, 'lunge');
+            },
+          });
+        }
+        impact(layer, target, game.card.cls, { big: ev.crit });
       }
+      if (!ev.splash) game.lastTarget = ev.uid;
       paintUnits(ev.after);
       replay(target, 'hit');
       effect(ev.uid, 'burst', game.cardColor || '#fff');
@@ -370,8 +421,9 @@ async function playEvent(ev) {
       if (taken > 0 || !ev.blocked) float(ev.uid, ev.crit ? `-${taken}!` : `-${taken}`, ev.crit ? 'crit' : 'dmg');
       return pause(ev.splash ? 380 : 560);
     }
-    case 'shield': paintUnits(ev.after); effect(ev.uid, 'ring', '#6fb8ff'); float(ev.uid, `+${ev.amount} shield`, 'block'); return pause(340);
+    case 'shield': await ally(ev.uid, '#6fb8ff'); paintUnits(ev.after); effect(ev.uid, 'ring', '#6fb8ff'); float(ev.uid, `+${ev.amount} shield`, 'block'); return pause(340);
     case 'heal':
+      if (ev.amount > 0) await ally(ev.uid, '#7bd36a');
       paintUnits(ev.after);
       if (ev.amount > 0) { effect(ev.uid, 'spark', '#7bd36a', 6); float(ev.uid, `+${ev.amount}`, 'heal'); }
       return pause(380);
@@ -387,6 +439,10 @@ async function playEvent(ev) {
     case 'lastBreath': paintUnits(ev.after); float(ev.uid, 'Last Breath!', 'crit'); effect(ev.uid, 'ring', '#ff7a6b'); return pause(600);
     case 'faint': paintUnits(ev.after); return pause(750);
     case 'drain': paintUnits(ev.after); banner(`${game.state.names[ev.side]} loses ${ev.amount} energy`); return pause(450);
+    case 'energy':
+      paintUnits(ev.after);
+      if (ev.amount > 0) { effect(ev.uid, 'spark', '#ffcf5a', 5); float(ev.uid, `+${ev.amount} energy`, 'energy'); }
+      return pause(420);
     case 'draw': return pause(150);
     case 'overtime': banner(`Overtime: everyone loses ${Math.round(ev.pct * 100)}% health`, 'var(--bad)'); replay($('field'), 'quake'); paintUnits(ev.after); return pause(750);
     default: paintUnits(ev.after); return pause(100);
@@ -403,7 +459,7 @@ async function endTurn() {
   const acting = new Set([...toEnginePlan(game.draft)].map((p) => p.uid));
   game.order = turnOrder(s);
   const start = s.events.length;
-  const enemyPlan = randomPlan(s, 'B', game.brain);
+  const enemyPlan = aiPlan(s, 'B', game.brain, game.level);
   for (const p of enemyPlan) if (p.cards.length) acting.add(p.uid);
   resolveRound(s, toEnginePlan(game.draft), enemyPlan);
   game.draft = emptyPlan(s, 'A');
@@ -431,7 +487,13 @@ function showOver() {
   $('overTitle').textContent = s.winner === 'draw' ? 'Draw' : won ? 'Victory!' : 'Defeat';
   $('overText').textContent = s.winner === 'draw' ? `Both teams fell after ${s.round} rounds.`
     : won ? `${s.names.A} beat ${s.names.B} in ${s.round} rounds.` : `${s.names.B} won in ${s.round} rounds. Try a different plan or team.`;
-  $('over').dataset.result = s.winner === 'draw' ? 'draw' : won ? 'win' : 'loss';
+  const result = s.winner === 'draw' ? 'draw' : won ? 'win' : 'loss';
+  $('over').dataset.result = result;
+  if (!game.rewarded) {
+    game.rewarded = true;
+    update((p) => rewardBattle(p, result, game.level, game.tier));
+  }
+  $('overReward').textContent = `+${rewardFor(result, game.level, game.tier)} Dew (you have ${getProfile().dew})`;
   $('over').hidden = false;
 }
 
@@ -440,6 +502,7 @@ function backToSetup() {
   $('arena').hidden = true;
   $('setup').hidden = false;
   game.state = null;
+  renderSetup();
 }
 $('newTeams').addEventListener('click', backToSetup);
 $('forfeit').addEventListener('click', () => {

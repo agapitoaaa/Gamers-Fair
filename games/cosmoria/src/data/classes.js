@@ -11,14 +11,14 @@ export const FAMILIES = {
 // Base stats for a body of each class. Every class totals 140.
 // vigor = health, swift = turn order, knack = combo bonus, nerve = crits and Last Breath.
 export const CLASSES = {
-  root: { name: 'Root', family: 'grove', color: '#6dbb57', stats: { vigor: 42, swift: 30, knack: 34, nerve: 34 } },
-  stone: { name: 'Stone', family: 'grove', color: '#9aa6bd', stats: { vigor: 48, swift: 26, knack: 30, nerve: 36 } },
+  root: { name: 'Root', family: 'grove', color: '#6dbb57', stats: { vigor: 46, swift: 30, knack: 32, nerve: 32 } },
+  stone: { name: 'Stone', family: 'grove', color: '#9aa6bd', stats: { vigor: 54, swift: 26, knack: 28, nerve: 32 } },
   tide: { name: 'Tide', family: 'current', color: '#3cc7c2', stats: { vigor: 38, swift: 36, knack: 36, nerve: 30 } },
-  gale: { name: 'Gale', family: 'current', color: '#e8eef7', stats: { vigor: 30, swift: 46, knack: 34, nerve: 30 } },
-  ember: { name: 'Ember', family: 'blaze', color: '#ff8a2b', stats: { vigor: 34, swift: 38, knack: 30, nerve: 38 } },
+  gale: { name: 'Gale', family: 'current', color: '#e8eef7', stats: { vigor: 30, swift: 42, knack: 34, nerve: 34 } },
+  ember: { name: 'Ember', family: 'blaze', color: '#ff8a2b', stats: { vigor: 32, swift: 36, knack: 38, nerve: 34 } },
   spark: { name: 'Spark', family: 'blaze', color: '#f5d238', stats: { vigor: 32, swift: 38, knack: 42, nerve: 28 } },
   solar: { name: 'Solar', family: 'cosmic', color: '#ffcf5a', stats: { vigor: 36, swift: 36, knack: 32, nerve: 36 } },
-  lunar: { name: 'Lunar', family: 'cosmic', color: '#a9a3f0', stats: { vigor: 34, swift: 34, knack: 38, nerve: 34 } },
+  lunar: { name: 'Lunar', family: 'cosmic', color: '#a9a3f0', stats: { vigor: 38, swift: 34, knack: 34, nerve: 34 } },
 };
 
 // Each part adds 4 stat points, leaning toward its own class's strengths.
@@ -56,6 +56,6 @@ export function classMultiplier(attackClass, defendClass) {
 // Starlight: Solar cards are stronger early, Lunar cards are stronger late.
 export function starlightMultiplier(cardClass, round) {
   if (cardClass === 'solar' && round <= 3) return 1.1;
-  if (cardClass === 'lunar' && round >= 5) return 1.1;
+  if (cardClass === 'lunar' && round >= 4) return 1.1;
   return 1;
 }
