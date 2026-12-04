@@ -15,6 +15,9 @@ import { cosmiSvg, partArt } from './cosmi-art.js';
 import { esc, cardText, STATUS_INFO } from './cards.js';
 import { sceneSvg, SCENE_FOR_CLASS } from './scene.js';
 import { cardFace } from './cosmi-info.js';
+import { play as sfx } from './sound.js';
+import { STAGES, getStage } from '../data/story.js';
+import { stageTeam, finishStage, stageReward } from '../engine/story.js';
 import { attack, impact, splash, support } from './attack-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -85,7 +88,10 @@ async function goLandscape() {
   document.body.classList.add('in-battle');
   if (!isPhone()) return;
   try {
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      game.ownFullscreen = true;
+    }
     if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
   } catch { /* Not allowed here; the rotate card covers it. */ }
 }
@@ -93,21 +99,24 @@ async function goLandscape() {
 function leaveLandscape() {
   document.body.classList.remove('in-battle', 'upright-ok');
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch { /* ignore */ }
-  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  // Only leave full screen if the battle turned it on, not if the player chose it.
+  if (game.ownFullscreen && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  game.ownFullscreen = false;
 }
 
 $('stayUpright').addEventListener('click', () => document.body.classList.add('upright-ok'));
 
 // A new random opponent is rolled for each battle; Rematch keeps the same one.
+// A story stage brings its own fixed team and AI level.
 function startBattle({ rematch = false } = {}) {
   const p = getProfile();
   if (!teamReady(p)) return;
   const seed = (Date.now() % 2147483646) + 1;
-  if (!rematch || !game.foe) game.foe = randomTeam(game.pick.B, createRng(seed * 17 + 3));
+  if (!rematch || !game.foe) { game.stage = null; game.foe = randomTeam(game.pick.B, createRng(seed * 17 + 3)); }
   const b = game.foe;
   game.state = createBattle({ teamA: teamRosterOf(p), teamB: b.roster, seed, names: { A: 'Your team', B: b.name } });
   game.rewarded = false;
-  game.level = p.aiLevel || 'normal';
+  game.level = game.stage ? game.stage.level : p.aiLevel || 'normal';
   game.tier = b.tier;
   game.brain = createRng(seed * 31 + 7);
   game.draft = emptyPlan(game.state, 'A');
@@ -122,9 +131,19 @@ function startBattle({ rematch = false } = {}) {
   $('over').hidden = true;
   buildField();
   renderAll();
+  roundSplash(1);
 }
 
 $('startBattle').addEventListener('click', () => startBattle());
+
+export function startStoryBattle(id) {
+  const stage = getStage(id);
+  if (!stage || !teamReady(getProfile())) return;
+  game.stage = stage;
+  game.foe = stageTeam(stage);
+  showTab('play');
+  startBattle({ rematch: true });
+}
 
 // ---------- Field ----------
 
@@ -219,7 +238,7 @@ function paintEnergy() {
   const left = game.busy ? s.sides.A.energy : energyLeft(s, 'A', game.draft);
   const orbs = Array.from({ length: RULES.maxEnergy }, (_, i) => `<span class="orb${i < left ? ' full' : i < s.sides.A.energy ? ' spent' : ''}"></span>`).join('');
   $('energy').innerHTML = `<span class="energy-num">${left}</span><span class="orbs">${orbs}</span>`;
-  $('round').textContent = `Round ${s.round}`;
+  $('round').textContent = `${game.stage ? `${game.stage.name} · ` : ''}Round ${s.round}`;
   $('enemyHand').textContent = s.sides.B.hand.length;
   const star = s.round <= 3 ? 'Dawn: Solar cards +10%' : s.round >= 5 ? 'Night: Lunar cards +10%' : 'Dusk';
   $('starlight').textContent = s.round >= RULES.overtimeRound ? `Overtime · ${star}` : star;
@@ -293,6 +312,8 @@ function renderAll() {
   paintEnergy();
   paintHand();
   paintLog();
+  if (game.state.over) phase('fight', 'Battle over');
+  else if (!game.busy) phase('you', 'Your turn: pick cards');
 }
 
 function paintLog() {
@@ -398,6 +419,24 @@ function effect(uid, kind, color, count = 1) {
   }
 }
 
+// The pill next to the round number says whose move it is.
+function phase(who, text) {
+  const el = $('phase');
+  el.dataset.who = who;
+  el.textContent = text;
+}
+
+// A big "Round 3 · Your turn" splash at the start of each round.
+function roundSplash(round, extra = '') {
+  const el = $('roundSplash');
+  el.querySelector('b').textContent = `Round ${round}`;
+  el.querySelector('span').textContent = extra ? `Your turn · ${extra}` : 'Your turn';
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  sfx('turn');
+}
+
 function banner(text, color) {
   const el = $('banner');
   el.textContent = text;
@@ -415,8 +454,16 @@ async function ally(uid, color) {
   await support($('fxLayer'), unitEl(game.actor), unitEl(uid), color);
 }
 
+// Sounds for each event, skipped while a replay is fast-forwarded.
+const EVENT_SOUND = { play: 'card', shield: 'shield', status: 'status', miss: 'miss', fizzle: 'miss', lastBreath: 'laststand', faint: 'faint', drain: 'status', overtime: 'crit' };
+
 async function playEvent(ev) {
   const name = (uid) => unitById(game.state, uid).name;
+  if (!game.fast) {
+    if (EVENT_SOUND[ev.type]) sfx(EVENT_SOUND[ev.type]);
+    if (ev.type === 'heal' && ev.amount > 0) sfx('heal');
+    if (ev.type === 'energy' && ev.amount > 0) sfx('energy');
+  }
   switch (ev.type) {
     case 'play': {
       document.querySelectorAll('.unit.acting').forEach((el) => el.classList.remove('acting'));
@@ -430,6 +477,7 @@ async function playEvent(ev) {
       game.card = { cls: card.class, slot: getPart(ev.card).slot };
       game.cardColor = CLASSES[card.class].color;
       banner(`${name(ev.uid)} · ${card.name}`, game.cardColor);
+      phase(ev.uid[0] === 'A' ? 'you' : 'foe', ev.uid[0] === 'A' ? `Your move: ${name(ev.uid)}` : `Enemy move: ${name(ev.uid)}`);
       paintUnits(ev.after);
       return pause(520);
     }
@@ -454,6 +502,7 @@ async function playEvent(ev) {
         }
         impact(layer, target, game.card.cls, { big: ev.crit });
       }
+      if (!game.fast) sfx(ev.amount - ev.blocked <= 0 && ev.blocked ? 'block' : ev.crit ? 'crit' : 'hit');
       if (!ev.splash) game.lastTarget = ev.uid;
       paintUnits(ev.after);
       replay(target, 'hit');
@@ -511,6 +560,7 @@ async function endTurn() {
   paintOrder();
   for (const el of document.querySelectorAll('.tchip')) el.classList.toggle('idle', !acting.has(el.dataset.uid));
   $('hand').classList.add('dim');
+  phase('fight', 'Cards in play');
   paintUnits(before);
   for (const ev of s.events.slice(start)) await playEvent(ev);
   document.querySelectorAll('.unit.acting').forEach((el) => el.classList.remove('acting'));
@@ -519,7 +569,9 @@ async function endTurn() {
   game.busy = false;
   renderAll();
   if (s.over) showOver();
-  else banner(`Round ${s.round}: +${RULES.energyPerRound} energy, ${RULES.drawPerRound} new cards`);
+  else {
+    roundSplash(s.round, `+${RULES.energyPerRound} energy, ${RULES.drawPerRound} new cards`);
+  }
 }
 
 $('endTurn').addEventListener('click', endTurn);
@@ -533,11 +585,28 @@ function showOver() {
     : won ? `${s.names.A} beat ${s.names.B} in ${s.round} rounds.` : `${s.names.B} won in ${s.round} rounds. Try a different plan or team.`;
   const result = s.winner === 'draw' ? 'draw' : won ? 'win' : 'loss';
   $('over').dataset.result = result;
+  if (!game.rewarded) sfx(won ? 'win' : 'lose');
+  const stage = game.stage;
   if (!game.rewarded) {
     game.rewarded = true;
-    update((p) => rewardBattle(p, result, game.level, game.tier));
+    if (stage) {
+      const before = getProfile();
+      game.storyResult = finishStage(before, stage.id, result);
+      update(() => game.storyResult.profile);
+    } else {
+      update((p) => rewardBattle(p, result, game.level, game.tier));
+    }
   }
-  $('overReward').textContent = `+${rewardFor(result, game.level, game.tier)} Dew (you have ${getProfile().dew})`;
+  const gained = stage ? game.storyResult.dew : rewardFor(result, game.level, game.tier);
+  const firstClear = stage && game.storyResult.firstClear;
+  const next = stage && won ? STAGES.find((s) => s.id === stage.id + 1) : null;
+  $('overReward').textContent = `${firstClear ? `${stage.name} cleared! ` : ''}+${gained} Dew (you have ${getProfile().dew})`;
+  if (firstClear && stage.id === STAGES[STAGES.length - 1].id) $('overText').textContent = 'The oldest Cosmi bow to your team. The first chapter of the story is complete.';
+  $('rematch').textContent = stage ? (won ? 'Play again' : 'Try again') : 'Rematch';
+  $('newTeams').textContent = stage ? 'Back to map' : 'Change teams';
+  $('nextStage').hidden = !next;
+  if (next) $('nextStage').textContent = `Next: ${next.name}`;
+  $('rematch').classList.toggle('primary', !next);
   $('over').hidden = false;
 }
 
@@ -549,10 +618,17 @@ function backToSetup() {
   game.state = null;
   renderSetup();
 }
-$('newTeams').addEventListener('click', backToSetup);
+$('newTeams').addEventListener('click', () => {
+  const story = !!game.stage;
+  backToSetup();
+  if (story) showTab('story');
+});
+$('nextStage').addEventListener('click', () => startStoryBattle(game.stage.id + 1));
 $('forfeit').addEventListener('click', () => {
   if (game.busy) return;
+  const story = !!game.stage;
   backToSetup();
+  if (story) showTab('story');
 });
 $('toggleLog').addEventListener('click', () => {
   const box = $('logBox');

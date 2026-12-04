@@ -9,6 +9,7 @@ import { seedSvg } from './seed-art.js';
 import { esc, cardText } from './cards.js';
 import { update } from './store.js';
 import { statBlock, showCosmiView } from './cosmi-info.js';
+import { play as sfx } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 let current = null; // { cosmi, actions }
@@ -23,13 +24,14 @@ export function showHatch(cosmi, { headline, actions, onAction }) {
   box.dataset.stage = 'seed';
   $('hatchSeed').innerHTML = seedSvg(cosmi.body);
   $('hatchReveal').innerHTML = '';
-  timers.push(setTimeout(() => { $('hatchSeed').innerHTML = seedSvg(cosmi.body, { cracked: true }); box.dataset.stage = 'crack'; }, 1100));
+  timers.push(setTimeout(() => { $('hatchSeed').innerHTML = seedSvg(cosmi.body, { cracked: true }); box.dataset.stage = 'crack'; sfx('crack'); }, 1100));
   timers.push(setTimeout(reveal, 1800));
 }
 
 function reveal() {
   const { cosmi, actions, headline } = current;
   $('hatch').dataset.stage = 'reveal';
+  sfx('hatch');
   const cls = CLASSES[cosmi.body];
   const cards = CARD_SLOTS.map((slot) => {
     const part = getPart(cosmi.genes[slot].d);

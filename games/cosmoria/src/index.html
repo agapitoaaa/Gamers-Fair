@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
   <title>Cosmoria</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <div class="brand">
       <h1>Cosmoria</h1>
-      <span class="tag">Milestone 4 · nesting</span>
+      <span class="tag">Milestone 5 · story</span>
     </div>
     <nav class="tabs" role="tablist">
+      <button id="fullBtn" class="sound-btn" aria-pressed="false" aria-label="Full screen" title="Full screen (F11)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="grow" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="shrink" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+      <button id="soundBtn" class="sound-btn" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M16 9l6 6M22 9l-6 6"/></svg></button>
       <span class="dew-pill" title="Dew, the game's currency"><span class="dew-drop"></span><b id="dewTop"></b> Dew</span>
+      <button class="tab" role="tab" data-tab="story" aria-selected="false">Story</button>
       <button class="tab" role="tab" data-tab="play" aria-selected="true">Battle</button>
       <button class="tab" role="tab" data-tab="shop" aria-selected="false">Shop</button>
       <button class="tab" role="tab" data-tab="team" aria-selected="false">My Cosmi</button>
@@ -25,6 +29,17 @@
   </header>
 
   <main>
+    <section id="story" class="panel" hidden>
+      <div class="shop-head">
+        <div>
+          <h2>The Hollowlands</h2>
+          <p class="hint" id="storyProgress"></p>
+        </div>
+      </div>
+      <div id="storyMap" class="story-map"></div>
+      <div id="storyStage"></div>
+    </section>
+
     <section id="play" class="panel">
       <div id="setup" class="setup">
         <h2>Your team</h2>
@@ -41,6 +56,7 @@
         <div class="hud">
           <div class="hud-left">
             <span id="round" class="round-tag"></span>
+            <span id="phase" class="phase" data-who="you" role="status" aria-live="polite"></span>
             <span id="starlight" class="starlight"></span>
           </div>
           <div class="hud-right">
@@ -56,6 +72,7 @@
           <div class="side side-b" id="sideB"></div>
           <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
           <div id="banner" class="banner"></div>
+          <div id="roundSplash" class="round-splash" aria-hidden="true"><b></b><span></span></div>
           <div id="logBox" class="logbox" hidden><ol id="battleLog"></ol></div>
         </div>
         <div class="tray">
@@ -78,6 +95,7 @@
             <p id="overText"></p>
             <p id="overReward" class="over-reward"></p>
             <div class="over-actions">
+              <button id="nextStage" class="primary" hidden>Next stage</button>
               <button id="rematch" class="primary">Rematch</button>
               <button id="newTeams">Change teams</button>
             </div>

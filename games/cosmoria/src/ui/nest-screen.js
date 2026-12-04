@@ -10,6 +10,7 @@ import { cosmiSvg } from './cosmi-art.js';
 import { podSvg } from './seed-art.js';
 import { esc } from './cards.js';
 import { showHatch } from './hatch.js';
+import { play as sfx } from './sound.js';
 import { getProfile, update, onChange, showTab } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -136,6 +137,7 @@ $('nestGo').addEventListener('click', () => {
   const result = nestPair(getProfile(), ida, idb, rng);
   if (result.error) { $('nestWhy').textContent = result.error; return; }
   const a = findCosmi(getProfile(), ida), b = findCosmi(getProfile(), idb);
+  sfx('coin');
   update(() => result.profile);
   showHatch(result.child, {
     headline: `${a.name} and ${b.name} hatched a new ${CLASSES[result.child.body].name} Cosmi!`,

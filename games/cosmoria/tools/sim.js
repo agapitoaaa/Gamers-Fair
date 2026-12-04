@@ -3,8 +3,9 @@
 //   npm run sim -- tidewatch starfall 42
 //   npm run sim -- --balance        win rates for every pair of teams
 //   npm run sim -- --classes [level] win rate of each class across random hatched teams (level: easy, normal, hard)
+//   npm run sim -- --story           how often a fresh team beats each story stage
 import { ALL_TEAMS, teamRoster } from '../src/data/starters.js';
-import { simulateBattle, balanceReport, classBalance } from '../src/engine/simulate.js';
+import { simulateBattle, balanceReport, classBalance, storyCurve } from '../src/engine/simulate.js';
 import { describeCosmi } from '../src/engine/cosmi.js';
 
 const args = process.argv.slice(2);
@@ -14,7 +15,10 @@ const team = (id) => {
   return t;
 };
 
-if (args[0] === '--classes') {
+if (args[0] === '--story') {
+  console.log('Fresh team (3 random seed hatches, Normal) win rate per story stage\n');
+  for (const r of storyCurve()) console.log(`${String(r.id).padStart(2)} ${r.name.padEnd(16)} ${r.tier.padEnd(8)} ${r.level.padEnd(6)} ${String(r.win).padStart(3)}%`);
+} else if (args[0] === '--classes') {
   const level = args[1] || 'normal';
   const r = classBalance({ level });
   console.log(`Class win rates over 500 battles of random hatched teams (${level} AI on both sides), avg ${r.avgRounds} rounds\n`);

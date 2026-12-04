@@ -15,7 +15,18 @@ Install once, and the game updates itself after that:
 
 To try a pull request before it merges, open the PR's **Cosmoria** check run and download **Cosmoria-windows** or **Cosmoria-linux** under **Artifacts**. Installing a PR build is fine: the next release replaces it.
 
-Releasing a new version: bump `version` in this folder's `package.json` in the PR. Merges without a version bump don't publish anything.
+Releasing a new version: bump `version` in this folder's `package.json` in the PR. Merges without a version bump don't publish anything. Each release also has **Cosmoria-web.zip**, the browser version.
+
+The window remembers its size and position. **F11**, **Alt+Enter** or the full-screen button in the top bar toggle full screen.
+
+## Publishing on itch.io
+
+Nothing goes to itch.io on its own. When you're ready:
+
+1. Create a free [itch.io](https://itch.io) account and a new project (kind: **HTML**). Its address, such as `yourname/cosmoria`, is your game id.
+2. In itch.io **Settings → API keys**, generate a key. In this GitHub repo, open **Settings → Secrets and variables → Actions** and add the secret `BUTLER_API_KEY` (the key) and the variable `ITCH_GAME` (the game id).
+3. Open **Actions → Cosmoria → Run workflow**, tick **Also upload this build to itch.io**, and run it on `main`. It uploads three channels: `web` (playable in the browser), `windows` and `linux`.
+4. On the itch.io project page, tick **This file will be played in the browser** for the `web` upload, set the embed size to 1280 × 800 with the full-screen button on, then publish the page.
 
 ## Run from source
 
@@ -55,6 +66,9 @@ The engine has no screen code on purpose, so the same rules can run on a server 
 6. **Nest.** On the **Nest** tab, pick two Cosmi as parents and pay Dew to hatch a child. Each of the child's parts is rolled from the six genes both parents carry in that slot (Shown 35% each, Hidden I 10%, Hidden II 5%), so it can show parts neither parent shows. Its body is one parent's class. A Cosmi can nest 6 times, and the cost rises each time (100, 150, 250, 400, 650, 1,000 Dew; a pair pays the average). Parents can't nest with their own children, and siblings can't nest together. The Seedpod hatches right away in this build.
 7. **Gene Lens.** Hidden genes show as "?" until you use a Gene Lens on that Cosmi. You start with one, and the Shop sells more for 60 Dew. The nest screen shows the odds of every part the child could get.
 
+8. **Story.** The **Story** tab is a map of 10 stages through the Hollowlands, Elderwick and the Starfall Rim. Each stage has its own enemy team and AI level; stages 5 and 10 are boss fights. Winning a stage opens the next one and pays a first-clear reward (60 to 400 Dew); replays pay a little.
+9. **Sound.** Sound is off at first. The speaker button in the top bar turns it on, and the game remembers.
+
 Your Dew, Cosmi and team are saved on your computer. Hover a status icon to see what it does. The **Log** button shows every hit in text. The **Battle lab** and **Nest lab** tabs are the milestone 1 rules lab.
 
 ## Balance tools
@@ -62,10 +76,13 @@ Your Dew, Cosmi and team are saved on your computer. Hover a status icon to see 
 ```
 npm run sim -- --classes normal   win rate of each class across 500 battles of random hatched teams
 npm run sim -- --balance          win rates between the fixed teams
+npm run sim -- --story            how often a fresh team beats each story stage
 ```
 
-Class win rates sit between about 46% and 56% after the milestone 3 tuning pass (with 500 battles, a few points either way is noise).
+A fresh team should win about 85% of stage 1, falling to about 25% of stage 10. Each stage's enemy team comes from a fixed seed in `src/data/story.js`.
+
+Class win rates sit between about 44% and 54% after the three-row tuning pass (with 500 battles, a few points either way is noise).
 
 ## Status
 
-Milestone 4 of 5: the nest screen (breeding with Gene Lens odds), on top of smart opponents, the seed shop and card attack animations. Next: polish and the itch.io release (milestone 5).
+Milestone 5 of 5: the story map, sound, full screen and window sizing, the app icon, and the browser build for itch.io. This completes the first playable. Next: publishing on itch.io, then the online release (accounts, PvP, trading).

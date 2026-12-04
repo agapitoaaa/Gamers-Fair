@@ -35,6 +35,9 @@ export function newProfile(now = Date.now()) {
     aiLevel: 'normal',
     inventory: { geneLens: 1 },
     nestsMade: 0,
+    story: { cleared: [] },
+    // Sound starts off; the player turns it on with the speaker button.
+    settings: { sound: false },
   };
 }
 
@@ -42,7 +45,7 @@ export function newProfile(now = Date.now()) {
 export function upgradeProfile(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.collection)) return newProfile();
   const fresh = newProfile(data.created || Date.now());
-  const p = { ...fresh, ...data, record: { ...fresh.record, ...(data.record || {}) }, inventory: { ...fresh.inventory, ...(data.inventory || {}) }, version: PROFILE_VERSION };
+  const p = { ...fresh, ...data, record: { ...fresh.record, ...(data.record || {}) }, inventory: { ...fresh.inventory, ...(data.inventory || {}) }, story: { ...fresh.story, ...(data.story || {}) }, settings: { ...fresh.settings, ...(data.settings || {}) }, version: PROFILE_VERSION };
   const owned = new Set(p.collection.map((c) => c.id));
   p.team = arrangeRows((p.team || []).filter((m) => owned.has(m.id)).slice(0, TEAM_SIZE));
   return p;
