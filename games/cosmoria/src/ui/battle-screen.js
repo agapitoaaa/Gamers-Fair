@@ -88,7 +88,10 @@ async function goLandscape() {
   document.body.classList.add('in-battle');
   if (!isPhone()) return;
   try {
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      game.ownFullscreen = true;
+    }
     if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
   } catch { /* Not allowed here; the rotate card covers it. */ }
 }
@@ -96,7 +99,9 @@ async function goLandscape() {
 function leaveLandscape() {
   document.body.classList.remove('in-battle', 'upright-ok');
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch { /* ignore */ }
-  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  // Only leave full screen if the battle turned it on, not if the player chose it.
+  if (game.ownFullscreen && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  game.ownFullscreen = false;
 }
 
 $('stayUpright').addEventListener('click', () => document.body.classList.add('upright-ok'));

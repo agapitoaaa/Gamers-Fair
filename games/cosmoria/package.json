@@ -1,7 +1,7 @@
 {
   "name": "cosmoria",
   "productName": "Cosmoria",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Cosmoria: collect, breed and battle Cosmi. A Gamers Fair game.",
   "private": true,
   "type": "module",
@@ -22,7 +22,8 @@
     "appId": "com.gamersfair.cosmoria",
     "productName": "Cosmoria",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "files": [
       "electron/**",
@@ -31,12 +32,14 @@
     ],
     "win": {
       "target": "nsis",
-      "artifactName": "Cosmoria-Setup.exe"
+      "artifactName": "Cosmoria-Setup.exe",
+      "icon": "build/icon.png"
     },
     "linux": {
       "target": "AppImage",
       "category": "Game",
-      "artifactName": "Cosmoria.AppImage"
+      "artifactName": "Cosmoria.AppImage",
+      "icon": "build/icon.png"
     },
     "publish": [
       {
@@ -49,7 +52,8 @@
       "perMachine": false,
       "runAfterFinish": true,
       "shortcutName": "Cosmoria"
-    }
+    },
+    "icon": "build/icon.png"
   },
   "dependencies": {
     "electron-updater": "6.8.11"

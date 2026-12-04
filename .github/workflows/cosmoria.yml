@@ -13,6 +13,11 @@ on:
       - 'games/cosmoria/**'
       - '.github/workflows/cosmoria.yml'
   workflow_dispatch:
+    inputs:
+      itch:
+        description: 'Also upload this build to itch.io (needs the BUTLER_API_KEY secret and ITCH_GAME variable)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,6 +36,18 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: npm test -w cosmoria
       - run: npm run sim -w cosmoria -- --balance
+      # The browser version for itch.io: the game folder zipped with index.html at the top.
+      - name: Build the browser version
+        run: |
+          mkdir -p games/cosmoria/dist
+          cd games/cosmoria/src && zip -qr ../dist/Cosmoria-web.zip . && cd ../dist
+          unzip -l Cosmoria-web.zip | grep -q ' index.html$'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cosmoria-web
+          path: games/cosmoria/dist/Cosmoria-web.zip
+          if-no-files-found: error
+          retention-days: 14
 
   build:
     needs: test
@@ -109,9 +126,39 @@ jobs:
         run: |
           v="${{ steps.v.outputs.version }}"
           ls -la release
-          gh release create "cosmoria-v$v" release/* --target "$GITHUB_SHA" --title "Cosmoria $v" --notes "Cosmoria $v. Windows: download Cosmoria-Setup.exe. Linux: download Cosmoria.AppImage. Installed copies update themselves."
+          gh release create "cosmoria-v$v" release/* --target "$GITHUB_SHA" --title "Cosmoria $v" --notes "Cosmoria $v. Windows: download Cosmoria-Setup.exe. Linux: download Cosmoria.AppImage. Browser version: Cosmoria-web.zip (unzip and open index.html through any web server, or upload to itch.io as an HTML game). Installed copies update themselves."
           if ! gh release view cosmoria-latest > /dev/null 2>&1; then
             gh release create cosmoria-latest --prerelease --title "Cosmoria (latest)" --notes "Always the newest Cosmoria. Installed games check here for updates."
           fi
           gh release upload cosmoria-latest release/* --clobber
           gh release edit cosmoria-latest --notes "Always the newest Cosmoria (now $v). Installed games check here for updates."
+
+  # itch.io upload, only when started by hand with "itch" ticked. It never runs on its own,
+  # so nothing is published without the owner choosing to. Setup is in games/cosmoria/README.md.
+  itch:
+    if: github.event_name == 'workflow_dispatch' && inputs.itch
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the itch.io settings
+        run: |
+          test -n "$BUTLER_API_KEY" || { echo "Add the BUTLER_API_KEY repository secret first."; exit 1; }
+          test -n "$ITCH_GAME" || { echo "Add the ITCH_GAME repository variable (for example yourname/cosmoria) first."; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          path: upload
+          merge-multiple: true
+      - name: Install butler (itch.io's upload tool)
+        run: |
+          curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler && ./butler/butler -V
+      - name: Upload web, Windows and Linux builds
+        run: |
+          v="$(node -p "require('./games/cosmoria/package.json').version")"
+          ./butler/butler push upload/Cosmoria-web.zip "$ITCH_GAME:web" --userversion "$v"
+          ./butler/butler push upload/Cosmoria-Setup.exe "$ITCH_GAME:windows" --userversion "$v"
+          ./butler/butler push upload/Cosmoria.AppImage "$ITCH_GAME:linux" --userversion "$v"

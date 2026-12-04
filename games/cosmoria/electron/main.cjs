@@ -5,6 +5,7 @@
 const { app, BrowserWindow, protocol, net, Menu, shell, dialog } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const fs = require('node:fs');
 
 const SRC = path.join(__dirname, '..', 'src');
 
@@ -12,14 +13,39 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
+// The window remembers its size, position, and whether it was maximized or full screen.
+const STATE_FILE = () => path.join(app.getPath('userData'), 'window-state.json');
+
+function loadWindowState() {
+  try {
+    const s = JSON.parse(fs.readFileSync(STATE_FILE(), 'utf8'));
+    if (s && s.width >= 800 && s.height >= 520) return s;
+  } catch { /* first run or unreadable: use defaults */ }
+  return { width: 1280, height: 800 };
+}
+
+function saveWindowState(win) {
+  try {
+    const bounds = win.isMaximized() || win.isFullScreen() ? win.getNormalBounds() : win.getBounds();
+    const state = { ...bounds, maximized: win.isMaximized(), fullScreen: win.isFullScreen() };
+    const tmp = `${STATE_FILE()}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(state));
+    fs.renameSync(tmp, STATE_FILE());
+  } catch { /* not worth interrupting the player over */ }
+}
+
 function createWindow() {
+  const saved = loadWindowState();
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 600,
+    width: saved.width,
+    height: saved.height,
+    ...(Number.isFinite(saved.x) && Number.isFinite(saved.y) ? { x: saved.x, y: saved.y } : {}),
+    minWidth: 800,
+    minHeight: 520,
+    fullscreenable: true,
     backgroundColor: '#11122b',
     title: 'Cosmoria',
+    icon: path.join(SRC, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -28,11 +54,17 @@ function createWindow() {
       sandbox: true,
     },
   });
+  if (saved.maximized) win.maximize();
+  if (saved.fullScreen) win.setFullScreen(true);
   win.loadURL('app://cosmoria/index.html');
+  let saveTimer = null;
+  const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveWindowState(win), 400); };
+  for (const ev of ['resize', 'move', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(ev, saveSoon);
+  win.on('close', () => saveWindowState(win));
 
-  // F11 toggles full screen.
+  // F11 or Alt+Enter toggles full screen (the in-game button does the same).
   win.webContents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && input.key === 'F11') {
+    if (input.type === 'keyDown' && (input.key === 'F11' || (input.alt && input.key === 'Enter'))) {
       win.setFullScreen(!win.isFullScreen());
       event.preventDefault();
     }

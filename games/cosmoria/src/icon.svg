@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#3a3f8f"/><stop offset=".55" stop-color="#1a1c4d"/><stop offset="1" stop-color="#0b0d2a"/></radialGradient>
+    <linearGradient id="slime" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff0e6"/><stop offset="1" stop-color="#25a89f"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf5a" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="#fff">
+    <circle cx="92" cy="118" r="4"/><circle cx="420" cy="96" r="3"/><circle cx="440" cy="210" r="2.5"/><circle cx="70" cy="250" r="2.5"/><circle cx="150" cy="70" r="2"/><circle cx="360" cy="60" r="2"/>
+  </g>
+  <ellipse cx="256" cy="430" rx="150" ry="26" fill="#000" opacity=".35"/>
+  <path d="M100 420 C90 300 160 196 256 196 C352 196 422 300 412 420 C392 434 372 412 348 428 C322 444 302 418 280 432 C252 450 232 420 206 434 C180 448 158 416 132 430 C118 436 108 426 100 420 Z" fill="url(#slime)"/>
+  <path d="M122 410 C130 340 186 316 256 316 C326 316 382 340 390 410 Z" fill="#b8fff7" opacity=".35"/>
+  <ellipse cx="180" cy="262" rx="34" ry="18" fill="#fff" opacity=".5" transform="rotate(-30 180 262)"/>
+  <circle cx="214" cy="236" r="8" fill="#fff" opacity=".6"/>
+  <ellipse cx="214" cy="330" rx="22" ry="27" fill="#13223a"/><ellipse cx="298" cy="330" rx="22" ry="27" fill="#13223a"/>
+  <circle cx="222" cy="320" r="8" fill="#fff"/><circle cx="306" cy="320" r="8" fill="#fff"/>
+  <path d="M236 376 Q256 392 276 376" stroke="#13223a" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <ellipse cx="178" cy="368" rx="16" ry="9" fill="#ff8fb0" opacity=".55"/><ellipse cx="334" cy="368" rx="16" ry="9" fill="#ff8fb0" opacity=".55"/>
+  <circle cx="256" cy="150" r="74" fill="url(#glow)"/>
+  <path d="M256 92 L270 136 L314 150 L270 164 L256 208 L242 164 L198 150 L242 136 Z" fill="#ffe28a" stroke="#fff7d1" stroke-width="5" stroke-linejoin="round"/>
+</svg>
