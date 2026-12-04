@@ -75,6 +75,29 @@ $('pickB').addEventListener('click', (e) => {
   renderSetup();
 });
 
+// ---------- Landscape on phones ----------
+// On a touch phone, a battle asks for full screen and locks the screen sideways where the browser allows it
+// (Android Chrome and the desktop app). Where it can't (iPhone Safari, some embedded views), a
+// "turn your phone" card shows while the phone is upright, and the battle layout fits a sideways screen.
+const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+
+async function goLandscape() {
+  document.body.classList.add('in-battle');
+  if (!isPhone()) return;
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch { /* Not allowed here; the rotate card covers it. */ }
+}
+
+function leaveLandscape() {
+  document.body.classList.remove('in-battle', 'upright-ok');
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch { /* ignore */ }
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+
+$('stayUpright').addEventListener('click', () => document.body.classList.add('upright-ok'));
+
 // A new random opponent is rolled for each battle; Rematch keeps the same one.
 function startBattle({ rematch = false } = {}) {
   const p = getProfile();
@@ -95,6 +118,7 @@ function startBattle({ rematch = false } = {}) {
   $('scene').innerHTML = sceneSvg(SCENE_FOR_CLASS[b.roster[0].cosmi.body]);
   $('setup').hidden = true;
   $('arena').hidden = false;
+  goLandscape();
   $('over').hidden = true;
   buildField();
   renderAll();
@@ -499,6 +523,7 @@ function showOver() {
 
 $('rematch').addEventListener('click', () => startBattle({ rematch: true }));
 function backToSetup() {
+  leaveLandscape();
   $('arena').hidden = true;
   $('setup').hidden = false;
   game.state = null;
