@@ -132,6 +132,11 @@ $('startBattle').addEventListener('click', () => startBattle());
 // The front Cosmi stands closest to the enemy, the middle one behind it, the back one furthest out.
 const SPOTS = { front: [{ x: 35, y: 80 }], middle: [{ x: 22, y: 58 }], back: [{ x: 10, y: 98 }] };
 
+// Last Breath: a ring of flames behind the Cosmi and embers rising in front, shown while it makes its last stand.
+const FLAME = '<svg viewBox="0 0 40 80" preserveAspectRatio="none"><path d="M20 2C23 18 38 30 37 52 36 68 29 78 20 78S4 68 3 52C2 38 12 30 14 18c2 8 5 11 8 12-1-10-4-20-2-28Z"/><path class="core" d="M20 34c2 9 10 14 10 26 0 9-4 16-10 16S10 69 10 60c0-8 5-11 6-17 1 4 3 6 5 6-1-5-2-10-1-15Z"/></svg>';
+const LAST_STAND = `<div class="laststand" aria-hidden="true">${Array.from({ length: 7 }, (_, k) => `<span class="flame f${k}">${FLAME}</span>`).join('')}</div>`;
+const EMBERS = `<div class="embers" aria-hidden="true">${Array.from({ length: 8 }, (_, k) => `<i class="e${k}"></i>`).join('')}</div>`;
+
 function unitShell(u, spot, i) {
   const cls = CLASSES[u.body];
   const x = u.side === 'A' ? spot.x : 100 - spot.x;
@@ -147,7 +152,9 @@ function unitShell(u, spot, i) {
     </div>
     <div class="sprite">
       <div class="ring"></div>
+      ${LAST_STAND}
       <div class="body" style="animation-delay:-${(i * 0.7).toFixed(1)}s">${cosmiSvg(u.cosmi, { flip: u.side === 'B' })}</div>
+      ${EMBERS}
       <div class="bubble"></div>
       <div class="fx"></div>
       <div class="floats"></div>
@@ -472,7 +479,7 @@ async function playEvent(ev) {
     }
     case 'miss': paintUnits(ev.after); float(ev.uid, 'Miss', 'miss'); replay(unitEl(ev.uid).querySelector('.body'), 'wobble'); return pause(440);
     case 'fizzle': paintUnits(ev.after); float(ev.uid, ev.reason === 'spooked' ? 'Too spooked' : 'Rooted', 'miss'); replay(unitEl(ev.uid).querySelector('.body'), 'wobble'); return pause(440);
-    case 'lastBreath': paintUnits(ev.after); float(ev.uid, 'Last Breath!', 'crit'); effect(ev.uid, 'ring', '#ff7a6b'); return pause(600);
+    case 'lastBreath': paintUnits(ev.after); replay(unitEl(ev.uid), 'ignite'); float(ev.uid, 'Last Stand!', 'crit'); effect(ev.uid, 'ring', '#ff7a2b'); return pause(800);
     case 'faint': paintUnits(ev.after); return pause(750);
     case 'drain': paintUnits(ev.after); banner(`${game.state.names[ev.side]} loses ${ev.amount} energy`); return pause(450);
     case 'energy':
