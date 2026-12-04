@@ -4,7 +4,7 @@
 
 import { CLASSES } from '../data/classes.js';
 import { getPart } from '../data/parts.js';
-import { AI_TEAMS, teamRoster } from '../data/starters.js';
+import { FOE_TIERS, randomTeam } from '../data/starters.js';
 import { teamRosterOf, teamReady, rewardBattle, rewardFor, setAiLevel, AI_LEVELS, TEAM_SIZE } from '../engine/profile.js';
 import { getProfile, update, onChange, showTab } from './store.js';
 import { createBattle, resolveRound, snapshot, cardOf, unitById, turnOrder, swiftOf, RULES } from '../engine/battle.js';
@@ -13,7 +13,7 @@ import { createRng } from '../engine/rng.js';
 import { emptyPlan, toggleCard, blockReason, energyLeft, toEnginePlan } from '../engine/plan.js';
 import { cosmiSvg, partArt } from './cosmi-art.js';
 import { esc, cardText, STATUS_INFO } from './cards.js';
-import { sceneSvg, SCENE_FOR_TEAM } from './scene.js';
+import { sceneSvg, SCENE_FOR_CLASS } from './scene.js';
 import { attack, impact, splash, support } from './attack-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,17 +21,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const game = {
   state: null, draft: null, brain: null, busy: false, fast: false, actor: null, seen: new Set(), order: null,
-  pick: { B: AI_TEAMS[0].id },
+  pick: { B: 'rookie' }, foe: null,
 };
 
 // ---------- Team setup ----------
 
-function teamCard(team, key) {
-  const selected = game.pick[key] === team.id;
-  const art = teamRoster(team).map(({ cosmi }) => `<div class="mini">${cosmiSvg(cosmi, { flip: key === 'B' })}<span>${esc(cosmi.name)}</span></div>`).join('');
-  const tier = team.tier === 'veteran' ? '<span class="tier veteran">Veteran · +20% Dew</span>' : '<span class="tier">Rookie</span>';
-  return `<button class="team-pick${selected ? ' on' : ''}" data-key="${key}" data-team="${esc(team.id)}" aria-pressed="${selected}">
-    <span class="pick-head"><strong>${esc(team.name)}</strong>${tier}</span><div class="minis">${art}</div></button>`;
+function tierCard(tier) {
+  const selected = game.pick.B === tier;
+  const info = FOE_TIERS[tier];
+  const tag = tier === 'veteran' ? '<span class="tier veteran">Veteran · +20% Dew</span>' : '<span class="tier">Rookie</span>';
+  const ghosts = '<div class="mini mystery"><span class="q">?</span></div>'.repeat(3);
+  return `<button class="team-pick${selected ? ' on' : ''}" data-tier="${tier}" aria-pressed="${selected}">
+    <span class="pick-head"><strong>Random ${esc(info.name)} team</strong>${tag}</span>
+    <div class="minis">${ghosts}</div><small class="pick-note">${esc(info.blurb)}</small></button>`;
 }
 
 function renderSetup() {
@@ -46,11 +48,11 @@ function renderSetup() {
       <button class="primary" data-go="${p.collection.length >= TEAM_SIZE ? 'team' : 'shop'}">${p.collection.length >= TEAM_SIZE ? 'Pick your team' : 'Buy star-seeds'}</button></div>`;
   }
   $('startBattle').disabled = !teamReady(p);
-  $('pickB').innerHTML = AI_TEAMS.map((t) => teamCard(t, 'B')).join('');
+  $('pickB').innerHTML = Object.keys(FOE_TIERS).map(tierCard).join('');
   const level = p.aiLevel || 'normal';
   $('levels').innerHTML = AI_LEVELS.map((l) => `<button class="level${l === level ? ' on' : ''}" data-level="${l}" aria-pressed="${l === level}">
     <b>${DIFFICULTIES[l].name}</b><small>${esc(DIFFICULTIES[l].blurb)}</small></button>`).join('');
-  const tier = AI_TEAMS.find((t) => t.id === game.pick.B).tier;
+  const tier = game.pick.B;
   $('rewardHint').textContent = `Win for ${rewardFor('win', level, tier)} Dew, draw for ${rewardFor('draw', level, tier)}, lose for ${rewardFor('loss', level, tier)}.`;
 }
 
@@ -68,16 +70,18 @@ onChange(() => { if (!game.state) renderSetup(); });
 $('pickB').addEventListener('click', (e) => {
   const btn = e.target.closest('.team-pick');
   if (!btn) return;
-  game.pick.B = btn.dataset.team;
+  game.pick.B = btn.dataset.tier;
   renderSetup();
 });
 
-function startBattle() {
+// A new random opponent is rolled for each battle; Rematch keeps the same one.
+function startBattle({ rematch = false } = {}) {
   const p = getProfile();
   if (!teamReady(p)) return;
-  const b = AI_TEAMS.find((t) => t.id === game.pick.B);
   const seed = (Date.now() % 2147483646) + 1;
-  game.state = createBattle({ teamA: teamRosterOf(p), teamB: teamRoster(b), seed, names: { A: 'Your team', B: b.name } });
+  if (!rematch || !game.foe) game.foe = randomTeam(game.pick.B, createRng(seed * 17 + 3));
+  const b = game.foe;
+  game.state = createBattle({ teamA: teamRosterOf(p), teamB: b.roster, seed, names: { A: 'Your team', B: b.name } });
   game.rewarded = false;
   game.level = p.aiLevel || 'normal';
   game.tier = b.tier;
@@ -87,7 +91,7 @@ function startBattle() {
   game.fast = false;
   game.actor = null;
   game.seen = new Set();
-  $('scene').innerHTML = sceneSvg(SCENE_FOR_TEAM[b.id]);
+  $('scene').innerHTML = sceneSvg(SCENE_FOR_CLASS[b.roster[0].cosmi.body]);
   $('setup').hidden = true;
   $('arena').hidden = false;
   $('over').hidden = true;
@@ -95,7 +99,7 @@ function startBattle() {
   renderAll();
 }
 
-$('startBattle').addEventListener('click', startBattle);
+$('startBattle').addEventListener('click', () => startBattle());
 
 // ---------- Field ----------
 
@@ -499,7 +503,7 @@ function showOver() {
   $('over').hidden = false;
 }
 
-$('rematch').addEventListener('click', startBattle);
+$('rematch').addEventListener('click', () => startBattle({ rematch: true }));
 function backToSetup() {
   $('arena').hidden = true;
   $('setup').hidden = false;

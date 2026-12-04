@@ -3,6 +3,8 @@
 import { SLOTS } from './parts.js';
 import { createCosmi, genesFor } from '../engine/cosmi.js';
 import { hatchSeed } from '../engine/seeds.js';
+import { cosmiStats } from '../engine/cosmi.js';
+import { CLASSES } from './classes.js';
 import { createRng } from '../engine/rng.js';
 
 // shown: { slot: [class, option] } for slots that differ from the body class (option 1 by default).
@@ -71,4 +73,31 @@ export const ALL_TEAMS = [...STARTER_TEAMS, ...AI_TEAMS];
 
 export function teamRoster(team) {
   return team.members.map(([id, row]) => ({ cosmi: getCosmi(id), row }));
+}
+
+// ---------- Random opponents ----------
+// The player picks a tier, and a fresh team is rolled at battle start.
+// Rookie: hatched by the same rules as a player's seeds. Veteran: every shown part in class.
+export const FOE_TIERS = {
+  rookie: { name: 'Rookie', blurb: 'Three fresh hatches, about as strong as a new team.' },
+  veteran: { name: 'Veteran', blurb: 'Every part matches its class. Tougher, and pays 20% more Dew.' },
+};
+
+const TEAM_WORDS = [
+  ['Wandering', 'Hollow', 'Mossy', 'Starlit', 'Rowdy', 'Drifting', 'Thorny', 'Quiet', 'Rusty', 'Misty', 'Brave', 'Sly'],
+  ['Sprouts', 'Runners', 'Scouts', 'Gang', 'Wardens', 'Drifters', 'Band', 'Pack', 'Crew', 'Rangers', 'Nomads', 'Seekers'],
+];
+
+export function randomTeam(tier, rng) {
+  if (!FOE_TIERS[tier]) throw new Error(`Unknown tier: ${tier}`);
+  const classes = rng.shuffle(Object.keys(CLASSES)).slice(0, 3);
+  const opts = tier === 'veteran' ? { shownMatch: 1 } : {};
+  const cosmi = classes.map((cls, i) => hatchSeed(cls, rng, { ...opts, id: `foe-${i}` }));
+  // The sturdiest Cosmi stands in front.
+  cosmi.sort((a, b) => cosmiStats(b).vigor - cosmiStats(a).vigor);
+  const name = `${rng.pick(TEAM_WORDS[0])} ${rng.pick(TEAM_WORDS[1])}`;
+  return {
+    name, tier,
+    roster: cosmi.map((c, i) => ({ cosmi: c, row: i === 0 ? 'front' : 'back' })),
+  };
 }

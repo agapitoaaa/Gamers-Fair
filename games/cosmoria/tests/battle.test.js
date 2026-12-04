@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { createBattle, resolveRound, validatePlan, pickTarget, cardOf, RULES } from '../src/engine/battle.js';
 import { classMultiplier, starlightMultiplier } from '../src/data/classes.js';
 import { PARTS, CARD_SLOTS } from '../src/data/parts.js';
-import { STARTER_TEAMS, AI_TEAMS, ALL_TEAMS, teamRoster } from '../src/data/starters.js';
+import { STARTER_TEAMS, AI_TEAMS, ALL_TEAMS, teamRoster, randomTeam } from '../src/data/starters.js';
 import { simulateBattle } from '../src/engine/simulate.js';
+import { createRng } from '../src/engine/rng.js';
 
 const newBattle = (seed = 1) => createBattle({ teamA: teamRoster(STARTER_TEAMS[0]), teamB: teamRoster(AI_TEAMS[1]), seed });
 
@@ -111,4 +112,21 @@ test('shield lasts the round it was gained and all of the next, then fades', () 
   assert.equal(owner.shield, card.shield, 'shield is still up in the next round');
   resolveRound(s, [], []);
   assert.equal(owner.shield, 0, 'shield fades after the next round');
+});
+
+test('random opponents: 3 different classes, sturdiest in front, veterans fully in class', () => {
+  for (let i = 1; i <= 20; i++) {
+    for (const tier of ['rookie', 'veteran']) {
+      const t = randomTeam(tier, createRng(i));
+      assert.equal(t.roster.length, 3);
+      assert.equal(new Set(t.roster.map((m) => m.cosmi.body)).size, 3);
+      assert.deepEqual(t.roster.map((m) => m.row), ['front', 'back', 'back']);
+      assert.ok(t.name.length > 0);
+      if (tier === 'veteran') {
+        for (const { cosmi } of t.roster) for (const slot of CARD_SLOTS) assert.equal(PARTS[cosmi.genes[slot].d].class, cosmi.body);
+      }
+      const s = simulateBattle({ teamA: teamRoster(STARTER_TEAMS[0]), teamB: t.roster, seed: i });
+      assert.ok(s.over);
+    }
+  }
 });

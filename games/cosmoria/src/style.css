@@ -454,3 +454,7 @@ button.big { padding: 12px 28px; font-size: 17px; margin-top: 8px; }
   .pslot .genes, .pslot > button:not(.pslot-x), .pslot .lensed { grid-column: 1 / -1; }
   .pslot.empty { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
 }
+
+.mini.mystery { min-height: 88px; align-content: center; }
+.mini.mystery .q { font-size: 34px; font-weight: 800; color: var(--soft); opacity: .55; }
+.pick-note { color: var(--soft); font-size: 12.5px; line-height: 1.35; }
