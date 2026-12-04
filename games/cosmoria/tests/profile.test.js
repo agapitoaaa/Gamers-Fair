@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newProfile, buySeed, toggleTeam, setFront, setRow, teamRosterOf, teamReady, rewardBattle, upgradeProfile, renameCosmi, REWARDS } from '../src/engine/profile.js';
+import { newProfile, buySeed, toggleTeam, setFront, setRow, placeInTeam, teamRosterOf, teamReady, rewardBattle, upgradeProfile, renameCosmi, REWARDS } from '../src/engine/profile.js';
 import { hatchSeed, SEED_PRICE, STARTER_DEW } from '../src/engine/seeds.js';
 import { createBattle, resolveRound, RULES } from '../src/engine/battle.js';
 import { randomPlan } from '../src/engine/ai.js';
@@ -186,4 +186,19 @@ test('nest odds hide unknown genes behind one bucket', async () => {
   const unknown = hidden.find((o) => o.part === null);
   assert.ok(Math.abs(unknown.pct - 0.3) < 1e-9, 'hidden genes are 30% of the roll');
   assert.equal(hidden[hidden.length - 1].part, null);
+});
+
+test('drag and drop: placing a Cosmi in a row swaps, replaces, or fills', () => {
+  let p = newProfile();
+  const rng = createRng(9);
+  for (let i = 0; i < 4; i++) { p.dew = 1000; p = buySeed(p, 'tide', rng).profile; }
+  const [a, b, c, d] = p.collection.map((x) => x.id);
+  p = placeInTeam(p, c, 'front');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [b, 'middle'], [a, 'back']]);
+  p = placeInTeam(p, d, 'middle');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [d, 'middle'], [a, 'back']], 'the bench Cosmi replaces the middle one');
+  p = toggleTeam(p, a);
+  p = placeInTeam(p, b, 'back');
+  assert.deepEqual(p.team.map((m) => m.row), ['front', 'middle', 'back']);
+  assert.equal(p.team.find((m) => m.row === 'back').id, b);
 });

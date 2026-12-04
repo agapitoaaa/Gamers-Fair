@@ -85,6 +85,19 @@ export function setRow(profile, id, row) {
 
 export const setFront = (profile, id) => setRow(profile, id, 'front');
 
+// Puts a Cosmi in a row (drag and drop). A team member swaps rows with whoever stands there;
+// a Cosmi from the collection takes the row, and whoever stood there leaves the team.
+export function placeInTeam(profile, id, row) {
+  if (!findCosmi(profile, id) || !ROWS.includes(row)) return profile;
+  if (profile.team.some((m) => m.id === id)) {
+    const free = !profile.team.some((m) => m.row === row);
+    return free ? { ...profile, team: arrangeRows(profile.team.map((m) => (m.id === id ? { ...m, row } : m))) } : setRow(profile, id, row);
+  }
+  const team = profile.team.filter((m) => m.row !== row);
+  if (team.length >= TEAM_SIZE) return profile;
+  return { ...profile, team: arrangeRows([...team, { id, row }]) };
+}
+
 export function renameCosmi(profile, id, name) {
   const clean = String(name).replace(/\s+/g, ' ').trim().slice(0, 16);
   if (!clean) return profile;

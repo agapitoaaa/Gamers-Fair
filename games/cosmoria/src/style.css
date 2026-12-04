@@ -539,3 +539,12 @@ button.big { padding: 12px 28px; font-size: 17px; margin-top: 8px; }
   body.in-battle .hand .card .cclass { display: none; }
   body.in-battle .hand .card .cost { width: 20px; height: 20px; font-size: 11.5px; top: -9px; }
 }
+
+/* Team drag and drop */
+[data-drag] { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+body.dragging-cosmi, body.dragging-cosmi * { cursor: grabbing !important; }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 200; width: 96px; margin: -48px 0 0 -48px; pointer-events: none; opacity: .9; filter: drop-shadow(0 8px 14px #000a); }
+.drag-ghost .cosmi-art { width: 100%; height: auto; }
+body.dragging-cosmi #teamSlots .slot { border-style: dashed; }
+#teamSlots .slot.drop-over { border-color: var(--gold); border-style: solid; box-shadow: 0 0 0 3px #ffcf5a44; background: #262a5a; }
+#collection.drop-over { outline: 2px dashed var(--bad); outline-offset: 6px; border-radius: 14px; }
