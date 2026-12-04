@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newProfile, buySeed, toggleTeam, setFront, teamRosterOf, teamReady, rewardBattle, upgradeProfile, renameCosmi, REWARDS } from '../src/engine/profile.js';
+import { newProfile, buySeed, toggleTeam, setFront, setRow, teamRosterOf, teamReady, rewardBattle, upgradeProfile, renameCosmi, REWARDS } from '../src/engine/profile.js';
 import { hatchSeed, SEED_PRICE, STARTER_DEW } from '../src/engine/seeds.js';
 import { createBattle, resolveRound, RULES } from '../src/engine/battle.js';
 import { randomPlan } from '../src/engine/ai.js';
@@ -61,6 +61,22 @@ test('team: 3 at most, exactly one in front, roster puts the front Cosmi first',
   p = setFront(p, fourth);
   assert.equal(p.team.filter((m) => m.row === 'front').length, 1);
   assert.equal(teamRosterOf(p)[0].cosmi.id, fourth);
+});
+
+test('team rows: one Cosmi per row, and moving one swaps it with whoever stood there', () => {
+  let p = newProfile();
+  const rng = createRng(5);
+  for (let i = 0; i < 3; i++) { p.dew = 1000; p = buySeed(p, 'root', rng).profile; }
+  assert.deepEqual(p.team.map((m) => m.row), ['front', 'middle', 'back']);
+  const [a, b, c] = p.team.map((m) => m.id);
+  p = setRow(p, c, 'front');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [b, 'middle'], [a, 'back']]);
+  p = setRow(p, a, 'middle');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [a, 'middle'], [b, 'back']]);
+  p = toggleTeam(p, c);
+  assert.deepEqual(p.team.map((m) => m.row), ['front', 'middle']);
+  const old = upgradeProfile({ ...p, team: [{ id: a, row: 'back' }, { id: b, row: 'front' }] });
+  assert.deepEqual(old.team.map((m) => [m.id, m.row]), [[b, 'front'], [a, 'middle']]);
 });
 
 test('a hatched team can fight a full battle', () => {

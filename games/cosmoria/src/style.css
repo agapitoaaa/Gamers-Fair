@@ -458,3 +458,48 @@ button.big { padding: 12px 28px; font-size: 17px; margin-top: 8px; }
 .mini.mystery { min-height: 88px; align-content: center; }
 .mini.mystery .q { font-size: 34px; font-weight: 800; color: var(--soft); opacity: .55; }
 .pick-note { color: var(--soft); font-size: 12.5px; line-height: 1.35; }
+
+/* Stat block (My Cosmi, hatching, details window) */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 6px; padding: 5px 8px; border-radius: 9px; background: #14132a; border: 1px solid var(--line); text-align: left; cursor: help; }
+.stat-name { color: var(--soft); font-size: 11.5px; }
+.stat-val { font-size: 15px; }
+.stat-bar { grid-column: 1 / -1; height: 4px; border-radius: 99px; background: #ffffff14; overflow: hidden; }
+.stat-bar i { display: block; height: 100%; border-radius: inherit; background: var(--cls, var(--gold)); }
+.stat-hp .stat-bar i { background: var(--good); }
+.stat-hp .stat-val { color: var(--good); }
+.res-pips { grid-column: 1 / -1; display: flex; gap: 3px; }
+.res-pips i { flex: 1; height: 4px; border-radius: 99px; background: #ffffff14; }
+.res-pips i.on { background: var(--gold); }
+.stats.compact .stat { padding: 4px 7px; gap: 0 4px; }
+.stats.compact .stat-name { font-size: 11px; }
+.stats.compact .stat-val { font-size: 14px; }
+.ctile-art.view-btn, .slot-art.view-btn { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.slot-art.view-btn { display: block; margin: 0 auto; }
+.slot-art .cosmi-art { width: 120px; height: auto; }
+
+/* Details window */
+.cosmi-view { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #07081acc; padding: 16px; }
+.cv-box { position: relative; width: min(720px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px; border-radius: 18px; background: radial-gradient(circle at 20% 0%, #2c2f6b, var(--panel) 65%); border: 1px solid var(--line); }
+.cv-close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; font-size: 20px; line-height: 1; padding: 0; }
+.cv-head { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; }
+.cv-head h2 { margin: 0; }
+.cv-class { font-size: 13px; }
+.cv-art .cosmi-art { width: 100%; height: auto; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--cls) 60%, transparent)); }
+.cosmi-view h3 { font-size: 15px; margin: 16px 0 10px; }
+.cosmi-view h3 small { color: var(--soft); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.cv-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 8px; }
+.cv-cards .card { height: 210px; cursor: default; }
+.cv-cards .card:hover { transform: none; }
+@media (max-width: 620px) {
+  .cv-head { grid-template-columns: 90px minmax(0, 1fr); }
+  .cv-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.row-moves { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.row-moves button { padding: 4px 10px; font-size: 12.5px; }
+.row-tag.middle { color: #9fd3ff; }
+.ctile .meta { color: var(--soft); font-size: 12.5px; }
+.stats.compact .stat { grid-template-columns: 1fr; text-align: left; }
+.stats.compact .stat-val { line-height: 1.15; }
+.hatch-box .stats.compact .stat { grid-template-columns: 1fr auto; }

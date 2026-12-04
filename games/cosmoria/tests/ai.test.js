@@ -11,7 +11,7 @@ import { rewardFor, rewardBattle, newProfile, setAiLevel } from '../src/engine/p
 const classes = Object.keys(CLASSES);
 const hatchedTeam = (seed) => {
   const rng = createRng(seed);
-  return [0, 1, 2].map((i) => ({ cosmi: hatchSeed(rng.pick(classes), rng, { id: `t${seed}-${i}`, name: `T${i}` }), row: i ? 'back' : 'front' }));
+  return [0, 1, 2].map((i) => ({ cosmi: hatchSeed(rng.pick(classes), rng, { id: `t${seed}-${i}`, name: `T${i}` }), row: ['front', 'middle', 'back'][i] }));
 };
 
 function play(levelA, levelB, seed) {

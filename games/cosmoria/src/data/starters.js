@@ -56,17 +56,17 @@ export const getCosmi = (id) => byId[id];
 
 // Each team lists [cosmi id, row]. The first Cosmi stands in front.
 export const STARTER_TEAMS = [
-  { id: 'hearth', name: 'Hearth Trio', members: [['cobblepup', 'front'], ['mossnub', 'back'], ['cindermew', 'back']] },
-  { id: 'tidewatch', name: 'Tidewatch', members: [['puddlewisp', 'front'], ['zephling', 'back'], ['voltbit', 'back']] },
-  { id: 'starfall', name: 'Starfall', members: [['fernlet', 'front'], ['halopip', 'back'], ['mothlune', 'back']] },
+  { id: 'hearth', name: 'Hearth Trio', members: [['cobblepup', 'front'], ['mossnub', 'middle'], ['cindermew', 'back']] },
+  { id: 'tidewatch', name: 'Tidewatch', members: [['puddlewisp', 'front'], ['zephling', 'middle'], ['voltbit', 'back']] },
+  { id: 'starfall', name: 'Starfall', members: [['fernlet', 'front'], ['halopip', 'middle'], ['mothlune', 'back']] },
 ];
 
 // tier: rookie teams are about as strong as a fresh hatch; veteran teams have every part in class.
 export const AI_TEAMS = [
-  { id: 'meadow-sprouts', name: 'Meadow Sprouts', tier: 'rookie', members: [['sprigbean', 'front'], ['ripplekit', 'back'], ['dawnpip', 'back']] },
-  { id: 'dust-runners', name: 'Dust Runners', tier: 'rookie', members: [['gravelnub', 'front'], ['flickermew', 'back'], ['gustlet', 'back']] },
-  { id: 'rootways-scouts', name: 'Rootways Scouts', tier: 'veteran', members: [['pebblet', 'front'], ['drizzle', 'back'], ['duskmite', 'back']] },
-  { id: 'cinder-gang', name: 'Cinder Gang', tier: 'veteran', members: [['emberkit', 'front'], ['buzzle', 'back'], ['gustling', 'back']] },
+  { id: 'meadow-sprouts', name: 'Meadow Sprouts', tier: 'rookie', members: [['sprigbean', 'front'], ['ripplekit', 'middle'], ['dawnpip', 'back']] },
+  { id: 'dust-runners', name: 'Dust Runners', tier: 'rookie', members: [['gravelnub', 'front'], ['flickermew', 'middle'], ['gustlet', 'back']] },
+  { id: 'rootways-scouts', name: 'Rootways Scouts', tier: 'veteran', members: [['pebblet', 'front'], ['drizzle', 'middle'], ['duskmite', 'back']] },
+  { id: 'cinder-gang', name: 'Cinder Gang', tier: 'veteran', members: [['emberkit', 'front'], ['buzzle', 'middle'], ['gustling', 'back']] },
 ];
 
 export const ALL_TEAMS = [...STARTER_TEAMS, ...AI_TEAMS];
@@ -93,11 +93,11 @@ export function randomTeam(tier, rng) {
   const classes = rng.shuffle(Object.keys(CLASSES)).slice(0, 3);
   const opts = tier === 'veteran' ? { shownMatch: 1 } : {};
   const cosmi = classes.map((cls, i) => hatchSeed(cls, rng, { ...opts, id: `foe-${i}` }));
-  // The sturdiest Cosmi stands in front.
+  // The sturdiest Cosmi stands in front, the next sturdiest in the middle.
   cosmi.sort((a, b) => cosmiStats(b).vigor - cosmiStats(a).vigor);
   const name = `${rng.pick(TEAM_WORDS[0])} ${rng.pick(TEAM_WORDS[1])}`;
   return {
     name, tier,
-    roster: cosmi.map((c, i) => ({ cosmi: c, row: i === 0 ? 'front' : 'back' })),
+    roster: cosmi.map((c, i) => ({ cosmi: c, row: ['front', 'middle', 'back'][i] })),
   };
 }

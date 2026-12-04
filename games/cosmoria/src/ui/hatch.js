@@ -4,11 +4,11 @@
 import { CLASSES } from '../data/classes.js';
 import { CARD_SLOTS, getPart } from '../data/parts.js';
 import { renameCosmi } from '../engine/profile.js';
-import { cosmiStats, resonance } from '../engine/cosmi.js';
 import { cosmiSvg } from './cosmi-art.js';
 import { seedSvg } from './seed-art.js';
 import { esc, cardText } from './cards.js';
 import { update } from './store.js';
+import { statBlock, showCosmiView } from './cosmi-info.js';
 
 const $ = (id) => document.getElementById(id);
 let current = null; // { cosmi, actions }
@@ -30,7 +30,6 @@ export function showHatch(cosmi, { headline, actions, onAction }) {
 function reveal() {
   const { cosmi, actions, headline } = current;
   $('hatch').dataset.stage = 'reveal';
-  const s = cosmiStats(cosmi);
   const cls = CLASSES[cosmi.body];
   const cards = CARD_SLOTS.map((slot) => {
     const part = getPart(cosmi.genes[slot].d);
@@ -39,13 +38,13 @@ function reveal() {
     return `<li style="--cls:${CLASSES[part.class].color}"><b>${esc(card.name)}</b> <span class="cost">${card.cost}</span>
       <small>${esc(part.name)} (${esc(CLASSES[part.class].name)})${bits ? ` · ${esc(bits)}` : ''}${cardText(card) ? ` · ${esc(cardText(card))}` : ''}</small></li>`;
   }).join('');
-  const buttons = [...actions(), { id: 'close', label: 'Close' }]
+  const buttons = [...actions(), { id: 'cards', label: 'View cards' }, { id: 'close', label: 'Close' }]
     .map((a) => `<button data-act="${esc(a.id)}"${a.primary ? ' class="primary"' : ''}>${esc(a.label)}</button>`).join('');
   $('hatchReveal').innerHTML = `
     <div class="hatch-art" style="--cls:${cls.color}">${cosmiSvg(cosmi)}</div>
     <p class="hatch-class">${headline ? esc(headline) : `A new <b style="color:${cls.color}">${esc(cls.name)}</b> Cosmi hatched!`}</p>
     <label class="rename">Name <input id="hatchName" maxlength="16" value="${esc(cosmi.name)}"></label>
-    <p class="hatch-stats">Resonance ${resonance(cosmi)} · Vigor ${s.vigor} · Swift ${s.swift} · Knack ${s.knack} · Nerve ${s.nerve}</p>
+    ${statBlock(cosmi, { compact: true })}
     <ul class="hatch-cards">${cards}</ul>
     <div class="hatch-actions">${buttons}</div>`;
 }
@@ -63,6 +62,7 @@ function close(act) {
 
 $('hatch').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-act]');
+  if (btn && btn.dataset.act === 'cards' && current) { showCosmiView({ ...current.cosmi, name: $('hatchName').value || current.cosmi.name }); return; }
   if (btn) close(btn.dataset.act);
 });
 $('hatch').addEventListener('keydown', (e) => {

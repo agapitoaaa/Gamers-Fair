@@ -78,6 +78,23 @@ test('the front row is targeted first, and Shrouded is skipped while others can 
   assert.equal(pickTarget(s, actor, { damage: 50, effect: { targetBack: true } }).row, 'back');
 });
 
+test('three rows: front, then middle, then back; targetBack goes the other way', () => {
+  const s = newBattle();
+  assert.deepEqual(s.sides.B.units.map((u) => u.row), ['front', 'middle', 'back']);
+  const actor = s.sides.A.units[0];
+  const [front, middle, back] = s.sides.B.units;
+  const hit = { damage: 50, effect: null }, lob = { damage: 50, effect: { targetBack: true } };
+  front.fainted = true;
+  assert.equal(pickTarget(s, actor, hit).uid, middle.uid);
+  back.fainted = true;
+  assert.equal(pickTarget(s, actor, lob).uid, middle.uid);
+});
+
+test('old one-front, two-back teams become front, middle, back', () => {
+  const s = createBattle({ teamA: teamRoster(STARTER_TEAMS[0]), teamB: teamRoster(AI_TEAMS[0]), seed: 1 });
+  assert.deepEqual(s.sides.B.units.map((u) => u.row), ['front', 'middle', 'back']);
+});
+
 test('the same seed replays the same battle', () => {
   const run = () => simulateBattle({ teamA: teamRoster(STARTER_TEAMS[1]), teamB: teamRoster(AI_TEAMS[0]), seed: 99 }).log.join('\n');
   assert.equal(run(), run());
@@ -120,7 +137,7 @@ test('random opponents: 3 different classes, sturdiest in front, veterans fully 
       const t = randomTeam(tier, createRng(i));
       assert.equal(t.roster.length, 3);
       assert.equal(new Set(t.roster.map((m) => m.cosmi.body)).size, 3);
-      assert.deepEqual(t.roster.map((m) => m.row), ['front', 'back', 'back']);
+      assert.deepEqual(t.roster.map((m) => m.row), ['front', 'middle', 'back']);
       assert.ok(t.name.length > 0);
       if (tier === 'veteran') {
         for (const { cosmi } of t.roster) for (const slot of CARD_SLOTS) assert.equal(PARTS[cosmi.genes[slot].d].class, cosmi.body);

@@ -5,6 +5,7 @@
 import { CLASSES } from '../data/classes.js';
 import { SEED_PRICE, STARTER_DEW, hatchSeed, seedName } from './seeds.js';
 import { canNest, nestCost, nest } from './breeding.js';
+import { ROWS, arrangeRows } from './battle.js';
 
 export const PROFILE_VERSION = 1;
 export const TEAM_SIZE = 3;
@@ -43,7 +44,7 @@ export function upgradeProfile(data) {
   const fresh = newProfile(data.created || Date.now());
   const p = { ...fresh, ...data, record: { ...fresh.record, ...(data.record || {}) }, inventory: { ...fresh.inventory, ...(data.inventory || {}) }, version: PROFILE_VERSION };
   const owned = new Set(p.collection.map((c) => c.id));
-  p.team = (p.team || []).filter((m) => owned.has(m.id)).slice(0, TEAM_SIZE);
+  p.team = arrangeRows((p.team || []).filter((m) => owned.has(m.id)).slice(0, TEAM_SIZE));
   return p;
 }
 
@@ -56,32 +57,33 @@ export function buySeed(profile, cls, rng, now = Date.now()) {
   const id = `cosmi-${profile.nextId}`;
   const cosmi = { ...hatchSeed(cls, rng, { id }), born: now };
   let team = profile.team;
-  // The first three Cosmi join the team on their own, the first one in front.
-  if (team.length < TEAM_SIZE) team = [...team, { id, row: team.some((m) => m.row === 'front') ? 'back' : 'front' }];
+  // The first three Cosmi join the team on their own: front, then middle, then back.
+  team = addToTeam(team, id);
   return {
     cosmi,
     profile: { ...profile, dew: profile.dew - SEED_PRICE, nextId: profile.nextId + 1, seedsBought: profile.seedsBought + 1, collection: [...profile.collection, cosmi], team },
   };
 }
 
-// Adds a Cosmi to the team or takes it out. The team never has more than one Cosmi in front.
+// Adds a Cosmi to the team or takes it out. Each row holds one Cosmi; the others close up.
 export function toggleTeam(profile, id) {
   if (!findCosmi(profile, id)) return profile;
   if (profile.team.some((m) => m.id === id)) {
-    let team = profile.team.filter((m) => m.id !== id);
-    if (team.length && !team.some((m) => m.row === 'front')) team = team.map((m, i) => ({ ...m, row: i === 0 ? 'front' : 'back' }));
-    return { ...profile, team };
+    return { ...profile, team: arrangeRows(profile.team.filter((m) => m.id !== id)) };
   }
   if (profile.team.length >= TEAM_SIZE) return profile;
-  const row = profile.team.some((m) => m.row === 'front') ? 'back' : 'front';
-  return { ...profile, team: [...profile.team, { id, row }] };
+  return { ...profile, team: addToTeam(profile.team, id) };
 }
 
-// Moves a team member to the front row; whoever was in front moves to the back.
-export function setFront(profile, id) {
-  if (!profile.team.some((m) => m.id === id)) return profile;
-  return { ...profile, team: profile.team.map((m) => ({ ...m, row: m.id === id ? 'front' : 'back' })) };
+// Moves a team member to a row; whoever stood there swaps into its old row.
+export function setRow(profile, id, row) {
+  const me = profile.team.find((m) => m.id === id);
+  if (!me || !ROWS.includes(row) || me.row === row) return profile;
+  const from = me.row;
+  return { ...profile, team: arrangeRows(profile.team.map((m) => (m.id === id ? { ...m, row } : m.row === row ? { ...m, row: from } : m))) };
 }
+
+export const setFront = (profile, id) => setRow(profile, id, 'front');
 
 export function renameCosmi(profile, id, name) {
   const clean = String(name).replace(/\s+/g, ' ').trim().slice(0, 16);
@@ -93,10 +95,7 @@ export const teamReady = (profile) => profile.team.length === TEAM_SIZE;
 
 // The team in the shape the battle engine expects: [{ cosmi, row }], front Cosmi first.
 export function teamRosterOf(profile) {
-  return profile.team
-    .map((m) => ({ cosmi: findCosmi(profile, m.id), row: m.row }))
-    .filter((m) => m.cosmi)
-    .sort((a, b) => (a.row === 'front' ? -1 : 0) - (b.row === 'front' ? -1 : 0));
+  return arrangeRows(profile.team.map((m) => ({ cosmi: findCosmi(profile, m.id), row: m.row })).filter((m) => m.cosmi));
 }
 
 // Dew for finishing a battle. result is 'win', 'loss' or 'draw'.
@@ -111,7 +110,12 @@ export function setAiLevel(profile, level) {
 
 // ---------- Nesting ----------
 
-const addToTeam = (team, id) => (team.length < TEAM_SIZE ? [...team, { id, row: team.some((m) => m.row === 'front') ? 'back' : 'front' }] : team);
+// New members take the first free row.
+function addToTeam(team, id) {
+  if (team.length >= TEAM_SIZE) return team;
+  const free = ROWS.find((r) => !team.some((m) => m.row === r)) || 'back';
+  return arrangeRows([...team, { id, row: free }]);
+}
 
 // Why this pair can't nest right now (rules or Dew), or null.
 export function nestBlock(profile, idA, idB) {

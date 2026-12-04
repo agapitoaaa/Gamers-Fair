@@ -14,6 +14,7 @@ import { emptyPlan, toggleCard, blockReason, energyLeft, toEnginePlan } from '..
 import { cosmiSvg, partArt } from './cosmi-art.js';
 import { esc, cardText, STATUS_INFO } from './cards.js';
 import { sceneSvg, SCENE_FOR_CLASS } from './scene.js';
+import { cardFace } from './cosmi-info.js';
 import { attack, impact, splash, support } from './attack-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -104,8 +105,8 @@ $('startBattle').addEventListener('click', () => startBattle());
 // ---------- Field ----------
 
 // Where each Cosmi stands, as % of the field: x, and y = where its feet touch the ground.
-// The front Cosmi stands closer to the middle, the two back Cosmi further out.
-const SPOTS = { front: [{ x: 35, y: 80 }], back: [{ x: 22, y: 58 }, { x: 10, y: 98 }] };
+// The front Cosmi stands closest to the enemy, the middle one behind it, the back one furthest out.
+const SPOTS = { front: [{ x: 35, y: 80 }], middle: [{ x: 22, y: 58 }], back: [{ x: 10, y: 98 }] };
 
 function unitShell(u, spot, i) {
   const cls = CLASSES[u.body];
@@ -132,7 +133,7 @@ function buildField() {
   const s = game.state;
   for (const key of ['A', 'B']) {
     const units = s.sides[key].units;
-    const used = { front: 0, back: 0 };
+    const used = { front: 0, middle: 0, back: 0 };
     $(`side${key}`).innerHTML = units.map((u, i) => {
       const list = SPOTS[u.row] || SPOTS.back;
       const spot = list[Math.min(used[u.row]++, list.length - 1)];
@@ -183,20 +184,13 @@ function paintEnergy() {
 function cardHtml(inst, { planned = 0, reason = null, mini = false } = {}) {
   const card = cardOf(inst);
   const owner = unitById(game.state, inst.owner);
-  const cls = CLASSES[card.class];
-  const stats = [card.damage ? `<span class="dmg">${card.damage}<small> dmg</small></span>` : '', card.shield ? `<span class="shd">${card.shield}<small> shield</small></span>` : ''].join('');
-  if (mini) return `<button class="qcard" data-iid="${inst.iid}" style="--cls:${cls.color}" title="Take back ${esc(card.name)}">${esc(card.name)} <b>${card.cost}</b></button>`;
-  return `<button class="card${planned ? ' planned' : ''}${reason ? ' blocked' : ''}" data-iid="${inst.iid}" draggable="${!reason || planned ? 'true' : 'false'}"
-      style="--cls:${cls.color}; --owner:${CLASSES[owner.body].color}" title="${esc(reason || '')}">
-    <span class="cost">${card.cost}</span>
-    ${planned ? `<span class="order">${planned}</span>` : ''}
-    <span class="owner">${esc(owner.name)}</span>
-    <span class="cname">${esc(card.name)}</span>
-    <span class="cart">${partArt(card.id, owner.body)}<span class="cslot">${esc(getPart(card.id).name)}</span></span>
-    <span class="cstats">${stats}</span>
-    <span class="ctext">${esc(cardText(card))}</span>
-    <span class="cclass">${esc(cls.name)}</span>
-  </button>`;
+  if (mini) return `<button class="qcard" data-iid="${inst.iid}" style="--cls:${CLASSES[card.class].color}" title="Take back ${esc(card.name)}">${esc(card.name)} <b>${card.cost}</b></button>`;
+  return cardFace(card, owner, {
+    tag: 'button',
+    cls: `${planned ? 'planned' : ''}${reason ? ' blocked' : ''}`.trim(),
+    attrs: `data-iid="${inst.iid}" draggable="${!reason || planned ? 'true' : 'false'}" title="${esc(reason || '')}"`,
+    badges: planned ? `<span class="order">${planned}</span>` : '',
+  });
 }
 
 function paintHand() {
