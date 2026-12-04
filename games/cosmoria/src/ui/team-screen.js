@@ -4,6 +4,7 @@ import { CLASSES } from '../data/classes.js';
 import { CARD_SLOTS, getPart } from '../data/parts.js';
 import { toggleTeam, setFront, renameCosmi, TEAM_SIZE, findCosmi } from '../engine/profile.js';
 import { cosmiStats, resonance } from '../engine/cosmi.js';
+import { MAX_NESTS } from '../engine/breeding.js';
 import { cosmiSvg } from './cosmi-art.js';
 import { esc } from './cards.js';
 import { getProfile, update, onChange, showTab } from './store.js';
@@ -21,11 +22,13 @@ function cosmiTile(c, inTeam) {
     <div class="ctile-art">${cosmiSvg(c)}</div>
     <div class="ctile-body">
       <div class="ctile-name"><b>${esc(c.name)}</b><span style="color:${cls.color}">${esc(cls.name)}</span></div>
+      <div class="meta">Nests ${c.nestCount}/${MAX_NESTS}${c.parents ? ` · Parents: ${c.parents.map((id) => esc((findCosmi(getProfile(), id) || { name: 'gone' }).name)).join(' + ')}` : ''}</div>
       <div class="meta">Resonance ${resonance(c)} · Vigor ${s.vigor} · Swift ${s.swift} · Knack ${s.knack} · Nerve ${s.nerve}</div>
       <div class="cards">${chips}</div>
       <div class="ctile-actions">
         <button class="${inTeam ? '' : 'primary'} pick" data-id="${esc(c.id)}">${inTeam ? 'Remove from team' : 'Add to team'}</button>
         <button class="rename-btn" data-id="${esc(c.id)}">Rename</button>
+        <button class="nest-btn" data-id="${esc(c.id)}">Nest</button>
       </div>
     </div>
   </article>`;
@@ -79,6 +82,7 @@ $('collection').addEventListener('click', (e) => {
   }
 });
 $('toShop').addEventListener('click', () => showTab('shop'));
+$('collection').addEventListener('click', (e) => { if (e.target.closest('.nest-btn')) showTab('nesting'); });
 
 onChange(renderTeam);
 renderTeam();

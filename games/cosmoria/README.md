@@ -52,6 +52,9 @@ The engine has no screen code on purpose, so the same rules can run on a server 
 4. Press **End turn** (or Enter). Cards play out fastest Cosmi first. Every card has its own attack: maw cards bite, tail cards whip, horn and back cards gore or fire class attacks (fireballs, water jets, lightning, wind blades, thorns, boulders, sunbeams, moon crescents). Press **Skip replay** (or Space) to jump to the end of the round.
 5. Knock out all 3 enemy Cosmi to win. Dew per win: Easy 30, Normal 50, Hard 80 (a draw pays half, a loss pays a little). From round 10, overtime drains everyone so battles always end.
 
+6. **Nest.** On the **Nest** tab, pick two Cosmi as parents and pay Dew to hatch a child. Each of the child's parts is rolled from the six genes both parents carry in that slot (Shown 35% each, Hidden I 10%, Hidden II 5%), so it can show parts neither parent shows. Its body is one parent's class. A Cosmi can nest 6 times, and the cost rises each time (100, 150, 250, 400, 650, 1,000 Dew; a pair pays the average). Parents can't nest with their own children, and siblings can't nest together. The Seedpod hatches right away in this build.
+7. **Gene Lens.** Hidden genes show as "?" until you use a Gene Lens on that Cosmi. You start with one, and the Shop sells more for 60 Dew. The nest screen shows the odds of every part the child could get.
+
 Your Dew, Cosmi and team are saved on your computer. Hover a status icon to see what it does. The **Log** button shows every hit in text. The **Battle lab** and **Nest lab** tabs are the milestone 1 rules lab.
 
 ## Balance tools
@@ -65,4 +68,4 @@ Class win rates sit between about 46% and 56% after the milestone 3 tuning pass 
 
 ## Status
 
-Milestone 3 of 5: smart opponents with three difficulty levels, Rookie and Veteran teams, and a first class balance pass, on top of the seed shop, saved team and card attack animations. Next: the nest screen (milestone 4), then polish and the itch.io release.
+Milestone 4 of 5: the nest screen (breeding with Gene Lens odds), on top of smart opponents, the seed shop and card attack animations. Next: polish and the itch.io release (milestone 5).

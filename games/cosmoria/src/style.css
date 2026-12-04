@@ -389,3 +389,68 @@ button.big { padding: 12px 28px; font-size: 17px; margin-top: 8px; }
 #pickB { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 980px; }
 #pickB .team-pick { max-width: none; }
 @media (max-width: 700px) { #pickB { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Items (shop) ---------- */
+.items { display: grid; gap: 12px; max-width: 760px; }
+.item-card { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.item-card h3 { margin: 0 0 4px; }
+.item-pic svg { width: 72px; height: 72px; display: block; }
+@media (max-width: 700px) { .item-card { grid-template-columns: 56px minmax(0, 1fr); } .item-card .buy-lens { grid-column: 1 / -1; } .item-pic svg { width: 56px; height: 56px; } }
+
+/* ---------- Nest ---------- */
+.nest-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) minmax(0, 1fr); gap: 16px; align-items: start; margin: 8px 0 20px; }
+.pslot { position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px; border-radius: 18px; background: var(--panel); border: 2px solid var(--cls, var(--line)); text-align: center; min-height: 260px; }
+.pslot.empty { border-style: dashed; border-color: var(--line); align-content: center; color: var(--soft); }
+.pslot-ghost { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; font-weight: 700; background: #ffffff0d; color: #ffffff55; margin-bottom: 6px; }
+.pslot-art { width: 150px; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--cls) 55%, transparent)); }
+.pslot-art .cosmi-art { width: 100%; height: auto; display: block; }
+.pslot-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+.pslot small { color: var(--soft); }
+.lensed { font-size: 13px; color: var(--gold); }
+.genes { width: 100%; text-align: left; margin: 6px 0; }
+.genes summary { cursor: pointer; font-size: 14px; color: var(--soft); }
+.genes table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.genes th { text-align: left; font-weight: 600; color: var(--soft); padding: 4px 6px 4px 0; white-space: nowrap; }
+.genes td { padding: 3px 4px 3px 0; }
+.gchip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: #ffffff10; font-size: 13px; white-space: nowrap; }
+.gchip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.gchip.unknown { color: var(--soft); border: 1px dashed #ffffff33; background: transparent; }
+.nest-mid { display: grid; justify-items: center; gap: 10px; padding-top: 18px; text-align: center; }
+.nest-pod .pod-art { width: 130px; height: 156px; display: block; }
+.nest-pod.ready .pod-art { animation: wobbleSeed 1.6s ease-in-out infinite; }
+.nest-mid .err { color: #ff8f8f; }
+.nest-odds { margin-bottom: 18px; }
+.odds-row { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.odds-slot { font-weight: 600; padding-top: 3px; }
+.odds-slot small { font-weight: 400; color: var(--soft); }
+.odds-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.odds-list .gchip b { color: var(--gold); margin-left: 2px; }
+.nest-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ptile { position: relative; display: grid; justify-items: center; gap: 2px; padding: 10px; border-radius: 14px; background: var(--panel); border: 2px solid var(--line); text-align: center; }
+.ptile.on { border-color: var(--cls); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cls) 35%, transparent); }
+.ptile.blocked { opacity: .5; cursor: not-allowed; }
+.ptile-art { width: 96px; }
+.ptile-art .cosmi-art { width: 100%; height: auto; display: block; }
+.ptile small { color: var(--soft); font-size: 12px; }
+.ptile .why { color: #ff9f9f; }
+.ptile-tag { position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--cls); color: #14132a; font-weight: 700; font-size: 13px; }
+@media (max-width: 700px) {
+  .nest-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .nest-mid { grid-column: 1 / -1; grid-row: 2; padding-top: 0; }
+  .nest-pod .pod-art { width: 90px; height: 108px; }
+  .pslot { min-height: 0; padding: 10px 8px; }
+  .pslot-art { width: 100px; }
+  .odds-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .nest-pick { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .ptile-art { width: 72px; }
+}
+.nest-pod .pod-art { transform-origin: 50% 90%; }
+.genes .gchip { font-size: 12px; padding: 2px 6px; white-space: normal; }
+@media (max-width: 520px) {
+  .nest-stage { grid-template-columns: minmax(0, 1fr); }
+  .nest-mid { grid-row: auto; order: 3; }
+  .pslot { grid-template-columns: 96px minmax(0, 1fr); justify-items: start; text-align: left; column-gap: 12px; }
+  .pslot-art { width: 96px; grid-row: span 2; }
+  .pslot .genes, .pslot > button:not(.pslot-x), .pslot .lensed { grid-column: 1 / -1; }
+  .pslot.empty { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+}

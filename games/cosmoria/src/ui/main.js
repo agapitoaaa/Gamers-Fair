@@ -1,6 +1,7 @@
 // Entry point: tab switching, then each screen sets itself up.
 import './shop-screen.js';
 import './team-screen.js';
+import './nest-screen.js';
 import './battle-screen.js';
 import { getProfile, onChange } from './store.js';
 import './lab.js';

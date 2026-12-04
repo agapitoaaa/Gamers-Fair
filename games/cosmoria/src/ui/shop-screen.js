@@ -1,14 +1,12 @@
 // Stargazer's Stall: buy a star-seed of any class and watch it hatch into a Cosmi with random parts.
 
 import { CLASSES, FAMILIES } from '../data/classes.js';
-import { CARD_SLOTS, getPart } from '../data/parts.js';
 import { SEED_PRICE } from '../engine/seeds.js';
-import { buySeed, renameCosmi, teamReady, TEAM_SIZE } from '../engine/profile.js';
-import { cosmiStats, resonance } from '../engine/cosmi.js';
+import { buySeed, buyGeneLens, teamReady, TEAM_SIZE, GENE_LENS_PRICE } from '../engine/profile.js';
 import { createRng } from '../engine/rng.js';
-import { cosmiSvg } from './cosmi-art.js';
+import { showHatch } from './hatch.js';
 import { seedSvg } from './seed-art.js';
-import { esc, cardText } from './cards.js';
+import { esc } from './cards.js';
 import { getProfile, update, onChange, showTab } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +23,10 @@ export const CLASS_BLURB = {
   lunar: 'Strong late. Hides and Spooks.',
 };
 
+export const LENS_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="42" cy="42" r="28" fill="#2b2f6e" stroke="#ffcf5a" stroke-width="8"/>
+  <circle cx="42" cy="42" r="20" fill="#8fe3ff" opacity=".35"/><path d="M30 34 A14 14 0 0 1 44 24" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M63 63 L86 86" stroke="#ffcf5a" stroke-width="12" stroke-linecap="round"/><circle cx="42" cy="46" r="5" fill="#ffcf5a"/></svg>`;
+
 function renderShop() {
   const p = getProfile();
   $('dewShop').textContent = p.dew;
@@ -40,6 +42,11 @@ function renderShop() {
       <p class="seed-blurb">${esc(CLASS_BLURB[cls])}</p>
       <button class="primary buy" data-cls="${cls}" ${p.dew < SEED_PRICE ? 'disabled' : ''}>Buy · ${SEED_PRICE} Dew</button>
     </article>`).join('');
+  $('items').innerHTML = `<article class="item-card">
+      <div class="item-pic">${LENS_SVG}</div>
+      <div><h3>Gene Lens</h3><p class="seed-blurb">Reveals one Cosmi's hidden genes for good, so you can plan nests. You have <b>${p.inventory.geneLens || 0}</b>.</p></div>
+      <button class="primary buy-lens" ${p.dew < GENE_LENS_PRICE ? 'disabled' : ''}>Buy · ${GENE_LENS_PRICE} Dew</button>
+    </article>`;
 }
 
 $('seeds').addEventListener('click', (e) => {
@@ -51,63 +58,25 @@ $('seeds').addEventListener('click', (e) => {
   hatch(result.cosmi);
 });
 
-// ---------- Hatching ----------
-
-let hatching = null;
-
 function hatch(cosmi) {
-  hatching = cosmi;
-  const box = $('hatch');
-  box.hidden = false;
-  box.dataset.stage = 'seed';
-  $('hatchSeed').innerHTML = seedSvg(cosmi.body);
-  $('hatchReveal').innerHTML = '';
-  setTimeout(() => { $('hatchSeed').innerHTML = seedSvg(cosmi.body, { cracked: true }); box.dataset.stage = 'crack'; }, 1100);
-  setTimeout(() => reveal(cosmi), 1800);
+  showHatch(cosmi, {
+    actions: () => {
+      const p = getProfile();
+      return [
+        ...(p.dew >= SEED_PRICE && !teamReady(p) ? [{ id: 'more', label: 'Buy the next seed', primary: true }] : []),
+        ...(teamReady(p) ? [{ id: 'battle', label: 'To battle!', primary: true }] : []),
+        { id: 'team', label: 'See my Cosmi' },
+      ];
+    },
+    onAction: (act) => {
+      if (act === 'team') showTab('team');
+      if (act === 'battle') showTab('play');
+    },
+  });
 }
 
-function reveal(cosmi) {
-  const box = $('hatch');
-  box.dataset.stage = 'reveal';
-  const s = cosmiStats(cosmi);
-  const cls = CLASSES[cosmi.body];
-  const cards = CARD_SLOTS.map((slot) => {
-    const part = getPart(cosmi.genes[slot].d);
-    const card = part.card;
-    const bits = [card.damage ? `${card.damage} dmg` : '', card.shield ? `${card.shield} shield` : ''].filter(Boolean).join(', ');
-    return `<li style="--cls:${CLASSES[part.class].color}"><b>${esc(card.name)}</b> <span class="cost">${card.cost}</span>
-      <small>${esc(part.name)} (${esc(CLASSES[part.class].name)})${bits ? ` · ${esc(bits)}` : ''}${cardText(card) ? ` · ${esc(cardText(card))}` : ''}</small></li>`;
-  }).join('');
-  const p = getProfile();
-  $('hatchReveal').innerHTML = `
-    <div class="hatch-art" style="--cls:${cls.color}">${cosmiSvg(cosmi)}</div>
-    <p class="hatch-class">A new <b style="color:${cls.color}">${esc(cls.name)}</b> Cosmi hatched!</p>
-    <label class="rename">Name <input id="hatchName" maxlength="16" value="${esc(cosmi.name)}"></label>
-    <p class="hatch-stats">Resonance ${resonance(cosmi)} · Vigor ${s.vigor} · Swift ${s.swift} · Knack ${s.knack} · Nerve ${s.nerve}</p>
-    <ul class="hatch-cards">${cards}</ul>
-    <div class="hatch-actions">
-      ${p.dew >= 100 && !teamReady(p) ? '<button id="hatchMore" class="primary">Buy the next seed</button>' : ''}
-      ${teamReady(p) ? '<button id="hatchBattle" class="primary">To battle!</button>' : ''}
-      <button id="hatchTeam">See my Cosmi</button>
-      <button id="hatchClose">Close</button>
-    </div>`;
-}
-
-function closeHatch() {
-  const input = $('hatchName');
-  if (input && hatching) update((p) => renameCosmi(p, hatching.id, input.value));
-  hatching = null;
-  $('hatch').hidden = true;
-}
-
-$('hatch').addEventListener('click', (e) => {
-  const id = e.target.id;
-  if (id === 'hatchClose' || id === 'hatchMore') closeHatch();
-  if (id === 'hatchTeam') { closeHatch(); showTab('team'); }
-  if (id === 'hatchBattle') { closeHatch(); showTab('play'); }
-});
-$('hatch').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && e.target.id === 'hatchName') closeHatch();
+$('items').addEventListener('click', (e) => {
+  if (e.target.closest('.buy-lens')) update(buyGeneLens);
 });
 
 onChange(renderShop);

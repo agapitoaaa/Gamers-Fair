@@ -3,7 +3,8 @@
 // Every function returns a new profile instead of changing the old one.
 
 import { CLASSES } from '../data/classes.js';
-import { SEED_PRICE, STARTER_DEW, hatchSeed } from './seeds.js';
+import { SEED_PRICE, STARTER_DEW, hatchSeed, seedName } from './seeds.js';
+import { canNest, nestCost, nest } from './breeding.js';
 
 export const PROFILE_VERSION = 1;
 export const TEAM_SIZE = 3;
@@ -12,6 +13,8 @@ export const REWARDS = { win: 50, draw: 25, loss: 15 };
 export const REWARD_TABLE = { easy: { win: 30, draw: 15, loss: 10 }, normal: REWARDS, hard: { win: 80, draw: 40, loss: 20 } };
 export const VETERAN_BONUS = 1.2;
 export const AI_LEVELS = ['easy', 'normal', 'hard'];
+// A Gene Lens reveals one Cosmi's hidden genes for good. New Wardens get one free.
+export const GENE_LENS_PRICE = 60;
 
 export function rewardFor(result, level = 'normal', tier = 'rookie') {
   const base = (REWARD_TABLE[level] || REWARDS)[result];
@@ -29,6 +32,8 @@ export function newProfile(now = Date.now()) {
     record: { wins: 0, losses: 0, draws: 0 },
     seedsBought: 0,
     aiLevel: 'normal',
+    inventory: { geneLens: 1 },
+    nestsMade: 0,
   };
 }
 
@@ -36,7 +41,7 @@ export function newProfile(now = Date.now()) {
 export function upgradeProfile(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.collection)) return newProfile();
   const fresh = newProfile(data.created || Date.now());
-  const p = { ...fresh, ...data, record: { ...fresh.record, ...(data.record || {}) }, version: PROFILE_VERSION };
+  const p = { ...fresh, ...data, record: { ...fresh.record, ...(data.record || {}) }, inventory: { ...fresh.inventory, ...(data.inventory || {}) }, version: PROFILE_VERSION };
   const owned = new Set(p.collection.map((c) => c.id));
   p.team = (p.team || []).filter((m) => owned.has(m.id)).slice(0, TEAM_SIZE);
   return p;
@@ -102,4 +107,52 @@ export function rewardBattle(profile, result, level = 'normal', tier = 'rookie')
 
 export function setAiLevel(profile, level) {
   return AI_LEVELS.includes(level) && level !== profile.aiLevel ? { ...profile, aiLevel: level } : profile;
+}
+
+// ---------- Nesting ----------
+
+const addToTeam = (team, id) => (team.length < TEAM_SIZE ? [...team, { id, row: team.some((m) => m.row === 'front') ? 'back' : 'front' }] : team);
+
+// Why this pair can't nest right now (rules or Dew), or null.
+export function nestBlock(profile, idA, idB) {
+  const a = findCosmi(profile, idA), b = findCosmi(profile, idB);
+  if (!a || !b) return 'Pick two Cosmi.';
+  const rule = canNest(a, b);
+  if (rule) return rule;
+  const cost = nestCost(a, b);
+  if (profile.dew < cost) return `Not enough Dew: this pair costs ${cost}, you have ${profile.dew}.`;
+  return null;
+}
+
+// Nests two Cosmi from the collection. The child hatches at once in this build.
+// Returns { profile, child, cost } or { error }.
+export function nestPair(profile, idA, idB, rng, now = Date.now()) {
+  const error = nestBlock(profile, idA, idB);
+  if (error) return { error };
+  const a = findCosmi(profile, idA), b = findCosmi(profile, idB);
+  const id = `cosmi-${profile.nextId}`;
+  const { child, cost, parents: [a2, b2] } = nest(a, b, rng, { id });
+  const baby = { ...child, name: seedName(child.body, rng), born: now };
+  const collection = [...profile.collection.map((c) => (c.id === a.id ? a2 : c.id === b.id ? b2 : c)), baby];
+  return {
+    child: baby,
+    cost,
+    profile: { ...profile, dew: profile.dew - cost, nextId: profile.nextId + 1, nestsMade: (profile.nestsMade || 0) + 1, collection, team: addToTeam(profile.team, id) },
+  };
+}
+
+export function buyGeneLens(profile) {
+  if (profile.dew < GENE_LENS_PRICE) return profile;
+  return { ...profile, dew: profile.dew - GENE_LENS_PRICE, inventory: { ...profile.inventory, geneLens: (profile.inventory.geneLens || 0) + 1 } };
+}
+
+// Uses a Gene Lens on a Cosmi so its hidden genes show from now on.
+export function useGeneLens(profile, id) {
+  const c = findCosmi(profile, id);
+  if (!c || c.lensed || !(profile.inventory.geneLens > 0)) return profile;
+  return {
+    ...profile,
+    inventory: { ...profile.inventory, geneLens: profile.inventory.geneLens - 1 },
+    collection: profile.collection.map((x) => (x.id === id ? { ...x, lensed: true } : x)),
+  };
 }

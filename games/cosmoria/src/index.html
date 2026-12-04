@@ -11,13 +11,14 @@
   <header class="top">
     <div class="brand">
       <h1>Cosmoria</h1>
-      <span class="tag">Milestone 3 · smart opponents</span>
+      <span class="tag">Milestone 4 · nesting</span>
     </div>
     <nav class="tabs" role="tablist">
       <span class="dew-pill" title="Dew, the game's currency"><span class="dew-drop"></span><b id="dewTop"></b> Dew</span>
       <button class="tab" role="tab" data-tab="play" aria-selected="true">Battle</button>
       <button class="tab" role="tab" data-tab="shop" aria-selected="false">Shop</button>
       <button class="tab" role="tab" data-tab="team" aria-selected="false">My Cosmi</button>
+      <button class="tab" role="tab" data-tab="nesting" aria-selected="false">Nest</button>
       <button class="tab" role="tab" data-tab="battle" aria-selected="false">Battle lab</button>
       <button class="tab" role="tab" data-tab="nest" aria-selected="false">Nest lab</button>
     </nav>
@@ -94,12 +95,8 @@
         <span class="dew-big"><span class="dew-drop"></span><b id="dewShop"></b> Dew</span>
       </div>
       <div id="seeds" class="seeds"></div>
-      <div id="hatch" class="hatch" hidden>
-        <div class="hatch-box">
-          <div id="hatchSeed" class="hatch-seed"></div>
-          <div id="hatchReveal"></div>
-        </div>
-      </div>
+      <h2>Items</h2>
+      <div id="items" class="items"></div>
     </section>
 
     <section id="team" class="panel" hidden>
@@ -113,6 +110,28 @@
       <div id="teamSlots" class="team-slots"></div>
       <div class="coll-head"><h2>All my Cosmi (<span id="collectionCount"></span>)</h2><button id="toShop">Buy seeds</button></div>
       <div id="collection" class="collection"></div>
+    </section>
+
+    <section id="nesting" class="panel" hidden>
+      <div class="shop-head">
+        <div>
+          <h2>The Nest</h2>
+          <p class="hint" id="nestIntro"></p>
+        </div>
+        <span class="dew-big"><span class="dew-drop"></span><b id="dewNest"></b> Dew</span>
+      </div>
+      <div class="nest-stage">
+        <div id="parentA" class="pcol"></div>
+        <div class="nest-mid">
+          <div id="nestPod" class="nest-pod"></div>
+          <button id="nestGo" class="primary big">Nest</button>
+          <p id="nestWhy" class="hint"></p>
+        </div>
+        <div id="parentB" class="pcol"></div>
+      </div>
+      <div id="nestOdds" class="nest-odds"></div>
+      <h2>Your Cosmi</h2>
+      <div id="nestPick" class="nest-pick"></div>
     </section>
 
     <section id="battle" class="panel" hidden>
@@ -147,6 +166,14 @@
       <div class="scroll"><table class="kids" id="kids"></table></div>
     </section>
   </main>
+
+  <div id="hatch" class="hatch" hidden>
+    <div class="hatch-box">
+      <div id="hatchSeed" class="hatch-seed"></div>
+      <div id="hatchReveal"></div>
+    </div>
+  </div>
+
 
   <script type="module" src="ui/main.js"></script>
 </body>

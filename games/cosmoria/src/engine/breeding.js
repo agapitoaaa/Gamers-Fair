@@ -69,3 +69,18 @@ export function shownOdds(a, b, slot) {
   for (const g of pool) odds[g.value] = (odds[g.value] || 0) + g.weight / total;
   return odds;
 }
+
+// Odds of each shown part in a slot as a player can see them. A parent whose hidden genes are
+// still unknown (no Gene Lens) adds its Hidden I and Hidden II weight to one "unknown" bucket.
+// Returns [{ part: partId | null, pct }] sorted by chance, null meaning "a hidden gene".
+export function visibleOdds(a, b, slot, isKnown = () => true) {
+  const total = 2 * (GENE_WEIGHTS.d + GENE_WEIGHTS.r1 + GENE_WEIGHTS.r2);
+  const odds = new Map();
+  for (const parent of [a, b]) {
+    for (const key of ['d', 'r1', 'r2']) {
+      const part = key === 'd' || isKnown(parent) ? parent.genes[slot][key] : null;
+      odds.set(part, (odds.get(part) || 0) + GENE_WEIGHTS[key] / total);
+    }
+  }
+  return [...odds].map(([part, pct]) => ({ part, pct })).sort((x, y) => (x.part === null) - (y.part === null) || y.pct - x.pct);
+}
