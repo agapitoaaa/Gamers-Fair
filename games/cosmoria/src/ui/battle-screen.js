@@ -139,7 +139,10 @@ function unitShell(u, spot, i) {
   return `<div class="unit" data-uid="${u.uid}" data-side="${u.side}" style="--cls:${cls.color}; left:${x}%; top:${spot.y}%; --depth:${depth}; z-index:${Math.round(spot.y)}">
     <div class="plate">
       <div class="plate-name"><span class="uname">${esc(u.name)}</span><span class="uclass">${esc(cls.name)}</span></div>
-      <div class="hp"><span class="hp-fill"></span><span class="hp-shield"></span><span class="hp-text"></span></div>
+      <div class="hp-row">
+        <span class="shield-badge" aria-hidden="true"><svg viewBox="0 0 20 22"><path d="M10 1 2 4v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V4z"/></svg><b></b></span>
+        <div class="hp" style="--tick:${((50 / u.maxHp) * 100).toFixed(2)}%"><span class="hp-lag"></span><span class="hp-fill"></span><span class="hp-shield"></span><span class="hp-ticks"></span><span class="hp-text"></span></div>
+      </div>
       <div class="statuses"></div>
     </div>
     <div class="sprite">
@@ -175,11 +178,21 @@ function paintUnits(snap) {
   for (const [uid, v] of Object.entries(snap.units)) {
     const el = unitEl(uid);
     const u = unitById(game.state, uid);
-    const pct = Math.max(0, Math.round((v.hp / u.maxHp) * 100));
-    el.querySelector('.hp-fill').style.width = `${pct}%`;
-    el.querySelector('.hp-fill').dataset.level = pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'high';
-    el.querySelector('.hp-shield').style.width = `${Math.min(100, Math.round((v.shield / u.maxHp) * 100))}%`;
-    el.querySelector('.hp-text').textContent = v.fainted ? 'Fainted' : v.lastBreath ? `Last Breath · ${v.lastBreath}` : `${v.hp}/${u.maxHp}${v.shield ? ` +${v.shield}` : ''}`;
+    const pct = Math.max(0, (v.hp / u.maxHp) * 100);
+    const bar = el.querySelector('.hp');
+    const fill = el.querySelector('.hp-fill');
+    const before = Number(fill.dataset.pct ?? pct);
+    fill.style.width = `${pct}%`;
+    fill.dataset.pct = pct;
+    // The pale "lag" bar trails behind on damage, so each hit shows how much it took.
+    el.querySelector('.hp-lag').style.width = `${pct}%`;
+    bar.dataset.level = v.fainted ? 'out' : pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'high';
+    if (pct > before + 0.5) { bar.classList.remove('healed'); void bar.offsetWidth; bar.classList.add('healed'); }
+    el.querySelector('.hp-shield').style.width = `${Math.min(100, (v.shield / u.maxHp) * 100)}%`;
+    el.querySelector('.hp-text').innerHTML = v.fainted ? 'Fainted' : v.lastBreath ? `Last Breath · ${v.lastBreath}` : `<b>${v.hp}</b><small>/${u.maxHp}</small>`;
+    const badge = el.querySelector('.shield-badge');
+    badge.classList.toggle('on', v.shield > 0 && !v.fainted);
+    badge.querySelector('b').textContent = v.shield || '';
     el.querySelector('.hp').title = v.shield ? `${v.shield} shield, lasts ${v.shieldTicks > 1 ? 'through next round' : 'until the end of this round'}` : '';
     el.classList.toggle('fainted', v.fainted);
     el.classList.toggle('breath', !!v.lastBreath && !v.fainted);
