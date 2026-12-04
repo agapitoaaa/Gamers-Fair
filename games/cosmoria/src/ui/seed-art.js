@@ -27,3 +27,19 @@ export function seedSvg(cls, { cracked = false } = {}) {
     ${crack}
   </svg>`;
 }
+
+// A Seedpod from the nest: half one parent's color, half the other's, with a star where they meet.
+export function podSvg(clsA, clsB, { empty = false } = {}) {
+  const a = empty ? '#3a3d78' : CLASSES[clsA].color;
+  const b = empty ? '#3a3d78' : CLASSES[clsB].color;
+  const id = `pod-${clsA}-${clsB}-${empty ? 'e' : 'f'}`;
+  return `<svg class="seed-art pod-art" viewBox="0 0 100 120" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0"><stop offset=".46" stop-color="${a}"/><stop offset=".54" stop-color="${b}"/></linearGradient></defs>
+    <ellipse cx="50" cy="112" rx="30" ry="5" fill="#000" opacity=".35"/>
+    <circle cx="50" cy="62" r="46" fill="${b}" opacity="${empty ? 0.08 : 0.16}"/>
+    <path d="M50 8 C76 8 88 46 88 70 C88 96 70 110 50 110 C30 110 12 96 12 70 C12 46 24 8 50 8 Z" fill="url(#${id})"${empty ? ' stroke="#6c70b8" stroke-width="2" stroke-dasharray="6 5"' : ''}/>
+    <path d="M50 14 C70 16 80 46 80 66 C80 70 70 60 50 60 C32 60 22 70 20 66 C20 46 30 16 50 14 Z" fill="#fff" opacity=".2"/>
+    <ellipse cx="34" cy="38" rx="7" ry="12" fill="#fff" opacity="${empty ? 0.12 : 0.45}" transform="rotate(25 34 38)"/>
+    <polygon points="50,62 54,72 65,73 56,80 59,91 50,85 41,91 44,80 35,73 46,72" fill="#fff" opacity="${empty ? 0.25 : 0.9}" stroke="#14132a" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
+}

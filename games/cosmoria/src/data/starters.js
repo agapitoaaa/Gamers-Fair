@@ -3,6 +3,8 @@
 import { SLOTS } from './parts.js';
 import { createCosmi, genesFor } from '../engine/cosmi.js';
 import { hatchSeed } from '../engine/seeds.js';
+import { cosmiStats } from '../engine/cosmi.js';
+import { CLASSES } from './classes.js';
 import { createRng } from '../engine/rng.js';
 
 // shown: { slot: [class, option] } for slots that differ from the body class (option 1 by default).
@@ -54,21 +56,48 @@ export const getCosmi = (id) => byId[id];
 
 // Each team lists [cosmi id, row]. The first Cosmi stands in front.
 export const STARTER_TEAMS = [
-  { id: 'hearth', name: 'Hearth Trio', members: [['cobblepup', 'front'], ['mossnub', 'back'], ['cindermew', 'back']] },
-  { id: 'tidewatch', name: 'Tidewatch', members: [['puddlewisp', 'front'], ['zephling', 'back'], ['voltbit', 'back']] },
-  { id: 'starfall', name: 'Starfall', members: [['fernlet', 'front'], ['halopip', 'back'], ['mothlune', 'back']] },
+  { id: 'hearth', name: 'Hearth Trio', members: [['cobblepup', 'front'], ['mossnub', 'middle'], ['cindermew', 'back']] },
+  { id: 'tidewatch', name: 'Tidewatch', members: [['puddlewisp', 'front'], ['zephling', 'middle'], ['voltbit', 'back']] },
+  { id: 'starfall', name: 'Starfall', members: [['fernlet', 'front'], ['halopip', 'middle'], ['mothlune', 'back']] },
 ];
 
 // tier: rookie teams are about as strong as a fresh hatch; veteran teams have every part in class.
 export const AI_TEAMS = [
-  { id: 'meadow-sprouts', name: 'Meadow Sprouts', tier: 'rookie', members: [['sprigbean', 'front'], ['ripplekit', 'back'], ['dawnpip', 'back']] },
-  { id: 'dust-runners', name: 'Dust Runners', tier: 'rookie', members: [['gravelnub', 'front'], ['flickermew', 'back'], ['gustlet', 'back']] },
-  { id: 'rootways-scouts', name: 'Rootways Scouts', tier: 'veteran', members: [['pebblet', 'front'], ['drizzle', 'back'], ['duskmite', 'back']] },
-  { id: 'cinder-gang', name: 'Cinder Gang', tier: 'veteran', members: [['emberkit', 'front'], ['buzzle', 'back'], ['gustling', 'back']] },
+  { id: 'meadow-sprouts', name: 'Meadow Sprouts', tier: 'rookie', members: [['sprigbean', 'front'], ['ripplekit', 'middle'], ['dawnpip', 'back']] },
+  { id: 'dust-runners', name: 'Dust Runners', tier: 'rookie', members: [['gravelnub', 'front'], ['flickermew', 'middle'], ['gustlet', 'back']] },
+  { id: 'rootways-scouts', name: 'Rootways Scouts', tier: 'veteran', members: [['pebblet', 'front'], ['drizzle', 'middle'], ['duskmite', 'back']] },
+  { id: 'cinder-gang', name: 'Cinder Gang', tier: 'veteran', members: [['emberkit', 'front'], ['buzzle', 'middle'], ['gustling', 'back']] },
 ];
 
 export const ALL_TEAMS = [...STARTER_TEAMS, ...AI_TEAMS];
 
 export function teamRoster(team) {
   return team.members.map(([id, row]) => ({ cosmi: getCosmi(id), row }));
+}
+
+// ---------- Random opponents ----------
+// The player picks a tier, and a fresh team is rolled at battle start.
+// Rookie: hatched by the same rules as a player's seeds. Veteran: every shown part in class.
+export const FOE_TIERS = {
+  rookie: { name: 'Rookie', blurb: 'Three fresh hatches, about as strong as a new team.' },
+  veteran: { name: 'Veteran', blurb: 'Every part matches its class. Tougher, and pays 20% more Dew.' },
+};
+
+const TEAM_WORDS = [
+  ['Wandering', 'Hollow', 'Mossy', 'Starlit', 'Rowdy', 'Drifting', 'Thorny', 'Quiet', 'Rusty', 'Misty', 'Brave', 'Sly'],
+  ['Sprouts', 'Runners', 'Scouts', 'Gang', 'Wardens', 'Drifters', 'Band', 'Pack', 'Crew', 'Rangers', 'Nomads', 'Seekers'],
+];
+
+export function randomTeam(tier, rng) {
+  if (!FOE_TIERS[tier]) throw new Error(`Unknown tier: ${tier}`);
+  const classes = rng.shuffle(Object.keys(CLASSES)).slice(0, 3);
+  const opts = tier === 'veteran' ? { shownMatch: 1 } : {};
+  const cosmi = classes.map((cls, i) => hatchSeed(cls, rng, { ...opts, id: `foe-${i}` }));
+  // The sturdiest Cosmi stands in front, the next sturdiest in the middle.
+  cosmi.sort((a, b) => cosmiStats(b).vigor - cosmiStats(a).vigor);
+  const name = `${rng.pick(TEAM_WORDS[0])} ${rng.pick(TEAM_WORDS[1])}`;
+  return {
+    name, tier,
+    roster: cosmi.map((c, i) => ({ cosmi: c, row: ['front', 'middle', 'back'][i] })),
+  };
 }

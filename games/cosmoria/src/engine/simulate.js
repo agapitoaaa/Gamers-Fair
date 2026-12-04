@@ -34,7 +34,7 @@ export function balanceReport({ teamA, teamB, battles = 200, seed = 1 }) {
 export function classBalance({ battles = 500, level = 'normal', seed = 1 } = {}) {
   const classes = Object.keys(CLASSES);
   const stat = Object.fromEntries(classes.map((c) => [c, { score: 0, count: 0 }]));
-  const team = (rng, tag) => [0, 1, 2].map((i) => ({ cosmi: hatchSeed(rng.pick(classes), rng, { id: `${tag}${i}`, name: `${tag}${i}` }), row: i ? 'back' : 'front' }));
+  const team = (rng, tag) => [0, 1, 2].map((i) => ({ cosmi: hatchSeed(rng.pick(classes), rng, { id: `${tag}${i}`, name: `${tag}${i}` }), row: ['front', 'middle', 'back'][i] }));
   let rounds = 0;
   for (let i = 0; i < battles; i++) {
     const rng = createRng(seed * 7919 + i * 104729 + 1);

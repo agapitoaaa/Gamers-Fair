@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newProfile, buySeed, toggleTeam, setFront, teamRosterOf, teamReady, rewardBattle, upgradeProfile, renameCosmi, REWARDS } from '../src/engine/profile.js';
+import { newProfile, buySeed, toggleTeam, setFront, setRow, placeInTeam, teamRosterOf, teamReady, rewardBattle, upgradeProfile, renameCosmi, REWARDS } from '../src/engine/profile.js';
 import { hatchSeed, SEED_PRICE, STARTER_DEW } from '../src/engine/seeds.js';
 import { createBattle, resolveRound, RULES } from '../src/engine/battle.js';
 import { randomPlan } from '../src/engine/ai.js';
@@ -63,6 +63,22 @@ test('team: 3 at most, exactly one in front, roster puts the front Cosmi first',
   assert.equal(teamRosterOf(p)[0].cosmi.id, fourth);
 });
 
+test('team rows: one Cosmi per row, and moving one swaps it with whoever stood there', () => {
+  let p = newProfile();
+  const rng = createRng(5);
+  for (let i = 0; i < 3; i++) { p.dew = 1000; p = buySeed(p, 'root', rng).profile; }
+  assert.deepEqual(p.team.map((m) => m.row), ['front', 'middle', 'back']);
+  const [a, b, c] = p.team.map((m) => m.id);
+  p = setRow(p, c, 'front');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [b, 'middle'], [a, 'back']]);
+  p = setRow(p, a, 'middle');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [a, 'middle'], [b, 'back']]);
+  p = toggleTeam(p, c);
+  assert.deepEqual(p.team.map((m) => m.row), ['front', 'middle']);
+  const old = upgradeProfile({ ...p, team: [{ id: a, row: 'back' }, { id: b, row: 'front' }] });
+  assert.deepEqual(old.team.map((m) => [m.id, m.row]), [[b, 'front'], [a, 'middle']]);
+});
+
 test('a hatched team can fight a full battle', () => {
   let p = newProfile();
   const rng = createRng(9);
@@ -117,4 +133,72 @@ test('every attack card has an attack move', async () => {
     moves.add(move);
   }
   assert.equal(moves.size, 4);
+});
+
+test('nesting from the collection: Dew, nest counts, child joins the collection', async () => {
+  const { nestPair, nestBlock, useGeneLens, buyGeneLens, GENE_LENS_PRICE } = await import('../src/engine/profile.js');
+  const { NEST_COSTS, MAX_NESTS } = await import('../src/engine/breeding.js');
+  const rng = createRng(5);
+  let p = newProfile();
+  for (const cls of ['root', 'tide', 'ember']) p = buySeed(p, cls, rng).profile;
+  const [a, b, c] = p.collection;
+  assert.match(nestBlock(p, a.id, b.id), /Not enough Dew/);
+  p = { ...p, dew: 1000 };
+  const r = nestPair(p, a.id, b.id, rng);
+  assert.ok(!r.error, r.error);
+  assert.equal(r.cost, NEST_COSTS[0]);
+  assert.equal(r.profile.dew, 1000 - NEST_COSTS[0]);
+  assert.equal(r.profile.collection.length, 4);
+  assert.deepEqual(r.child.parents, [a.id, b.id]);
+  assert.ok([a.body, b.body].includes(r.child.body));
+  assert.equal(r.profile.collection.find((x) => x.id === a.id).nestCount, 1);
+  assert.equal(r.profile.team.length, 3, 'a full team stays as it was');
+  // Parent and child, or two siblings, can't nest.
+  assert.match(nestBlock(r.profile, a.id, r.child.id), /parent/);
+  const r2 = nestPair(r.profile, a.id, b.id, rng);
+  assert.match(nestBlock(r2.profile, r.child.id, r2.child.id), /Siblings/);
+  // Second nest costs more.
+  assert.equal(r2.cost, NEST_COSTS[1]);
+  // Nest limit.
+  let q = { ...r.profile, dew: 99999, collection: r.profile.collection.map((x) => (x.id === c.id ? { ...x, nestCount: MAX_NESTS } : x)) };
+  assert.match(nestBlock(q, a.id, c.id), /6 times/);
+  // Gene Lens: one free, then buy more.
+  assert.equal(q.inventory.geneLens, 1);
+  q = useGeneLens(q, a.id);
+  assert.equal(q.inventory.geneLens, 0);
+  assert.ok(q.collection.find((x) => x.id === a.id).lensed);
+  assert.equal(useGeneLens(q, b.id), q, 'no lens left');
+  q = buyGeneLens(q);
+  assert.equal(q.inventory.geneLens, 1);
+  assert.equal(q.dew, 99999 - GENE_LENS_PRICE);
+});
+
+test('nest odds hide unknown genes behind one bucket', async () => {
+  const { visibleOdds, shownOdds } = await import('../src/engine/breeding.js');
+  const rng = createRng(8);
+  const a = hatchSeed('root', rng, { id: 'a' }), b = hatchSeed('stone', rng, { id: 'b' });
+  const all = visibleOdds(a, b, 'maw');
+  const sum = all.reduce((s, o) => s + o.pct, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-9);
+  const exact = shownOdds(a, b, 'maw');
+  for (const o of all) assert.ok(Math.abs(exact[o.part] - o.pct) < 1e-9);
+  const hidden = visibleOdds(a, b, 'maw', () => false);
+  const unknown = hidden.find((o) => o.part === null);
+  assert.ok(Math.abs(unknown.pct - 0.3) < 1e-9, 'hidden genes are 30% of the roll');
+  assert.equal(hidden[hidden.length - 1].part, null);
+});
+
+test('drag and drop: placing a Cosmi in a row swaps, replaces, or fills', () => {
+  let p = newProfile();
+  const rng = createRng(9);
+  for (let i = 0; i < 4; i++) { p.dew = 1000; p = buySeed(p, 'tide', rng).profile; }
+  const [a, b, c, d] = p.collection.map((x) => x.id);
+  p = placeInTeam(p, c, 'front');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [b, 'middle'], [a, 'back']]);
+  p = placeInTeam(p, d, 'middle');
+  assert.deepEqual(p.team.map((m) => [m.id, m.row]), [[c, 'front'], [d, 'middle'], [a, 'back']], 'the bench Cosmi replaces the middle one');
+  p = toggleTeam(p, a);
+  p = placeInTeam(p, b, 'back');
+  assert.deepEqual(p.team.map((m) => m.row), ['front', 'middle', 'back']);
+  assert.equal(p.team.find((m) => m.row === 'back').id, b);
 });

@@ -29,6 +29,9 @@ export const RULES = {
   overtimeStartPct: 0.1,
   overtimeStepPct: 0.05,
   maxRounds: 30,
+  // Shield lasts the rest of the round it was gained in plus the whole next round.
+  // New shield adds on top and restarts the timer.
+  shieldTicks: 2,
 };
 
 // Status length in end-of-round ticks. 2 means "the rest of this round and all of the next".
@@ -49,7 +52,15 @@ const lastBreathTurns = (stats) => Math.min(3, 1 + Math.floor(stats.nerve / 20))
 const otherSide = (side) => (side === 'A' ? 'B' : 'A');
 const isUp = (u) => !u.fainted;
 
-// team: [{ cosmi, row: 'front' | 'back' }] x 3
+// Three rows, one Cosmi each. Attacks hit the front row first, then the middle, then the back.
+export const ROWS = ['front', 'middle', 'back'];
+// Puts a team in row order and gives each Cosmi its own row (an old 'back, back' team becomes middle, back).
+export function arrangeRows(team) {
+  const rank = (r) => (ROWS.includes(r) ? ROWS.indexOf(r) : ROWS.length);
+  return team.map((m, i) => ({ m, i })).sort((a, b) => rank(a.m.row) - rank(b.m.row) || a.i - b.i).map(({ m }, i) => ({ ...m, row: ROWS[i] }));
+}
+
+// team: [{ cosmi, row: 'front' | 'middle' | 'back' }] x 3
 export function createBattle({ teamA, teamB, seed = 1, names = { A: 'Player', B: 'Opponent' } }) {
   const rng = createRng(seed);
   const state = {
@@ -80,12 +91,12 @@ function makeSide(key, team) {
   if (!team || team.length !== 3) throw new Error(`Side ${key} needs exactly 3 Cosmi.`);
   return {
     key, energy: 0, hand: [], deck: [], discard: [], drained: false,
-    units: team.map(({ cosmi, row }, i) => {
+    units: arrangeRows(team).map(({ cosmi, row }, i) => {
       const stats = cosmiStats(cosmi);
       const maxHp = maxHpFor(stats);
       return {
-        uid: `${key}${i}`, side: key, name: cosmi.name, body: cosmi.body, cosmi, row: row || (i === 0 ? 'front' : 'back'),
-        stats, maxHp, hp: maxHp, shield: 0, statuses: {}, stacks: {}, lastBreath: 0, usedLastBreath: false, fainted: false,
+        uid: `${key}${i}`, side: key, name: cosmi.name, body: cosmi.body, cosmi, row,
+        stats, maxHp, hp: maxHp, shield: 0, shieldTicks: 0, statuses: {}, stacks: {}, lastBreath: 0, usedLastBreath: false, fainted: false,
       };
     }),
   };
@@ -101,7 +112,7 @@ export function snapshot(state) {
   const units = {};
   for (const key of ['A', 'B']) {
     for (const u of state.sides[key].units) {
-      units[u.uid] = { hp: u.hp, shield: u.shield, lastBreath: u.lastBreath, fainted: u.fainted, statuses: { ...u.statuses }, stacks: { ...u.stacks } };
+      units[u.uid] = { hp: u.hp, shield: u.shield, shieldTicks: u.shieldTicks || 0, lastBreath: u.lastBreath, fainted: u.fainted, statuses: { ...u.statuses }, stacks: { ...u.stacks } };
     }
   }
   return { units, energy: { A: state.sides.A.energy, B: state.sides.B.energy } };
@@ -217,15 +228,16 @@ function lowestAlly(state, unit) {
   return livingAllies(state, unit).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 }
 
-// Picks the enemy a card hits: front row first (or back row first for targetBack),
+// Picks the enemy a card hits: front, then middle, then back (back first for targetBack),
 // skipping Shrouded Cosmi while any other enemy can be targeted, then the lowest health.
 export function pickTarget(state, actor, card) {
   const enemies = state.sides[otherSide(actor.side)].units.filter(isUp);
   if (!enemies.length) return null;
   const visible = enemies.filter((u) => !u.statuses.shrouded);
   const pool = visible.length ? visible : enemies;
-  const firstRow = card.effect && card.effect.targetBack ? 'back' : 'front';
-  const inRow = pool.filter((u) => u.row === firstRow);
+  const order = card.effect && card.effect.targetBack ? [...ROWS].reverse() : ROWS;
+  const row = order.find((r) => pool.some((u) => u.row === r));
+  const inRow = pool.filter((u) => u.row === row);
   const candidates = inRow.length ? inRow : pool;
   return candidates.slice().sort((a, b) => a.hp + a.shield - (b.hp + b.shield))[0];
 }
@@ -241,6 +253,7 @@ function playCard(state, actor, card, isCombo) {
     const receivers = fx.shieldTo === 'allies' ? livingAllies(state, actor) : fx.shieldTo === 'ally' ? [lowestAlly(state, actor)] : [actor];
     for (const r of receivers) {
       r.shield += card.shield;
+      r.shieldTicks = RULES.shieldTicks;
       say(state, `${r.name} gains ${card.shield} shield.`, { type: 'shield', uid: r.uid, amount: card.shield });
     }
   }
@@ -363,6 +376,7 @@ function faint(state, unit) {
   unit.lastBreath = 0;
   unit.hp = 0;
   unit.shield = 0;
+  unit.shieldTicks = 0;
   unit.statuses = {};
   unit.stacks = {};
   const side = state.sides[unit.side];
@@ -401,7 +415,14 @@ function endRound(state) {
       u.statuses[s] -= 1;
       if (u.statuses[s] <= 0) { delete u.statuses[s]; delete u.stacks[s]; }
     }
-    u.shield = 0;
+    if (u.shield > 0) {
+      u.shieldTicks = (u.shieldTicks || 1) - 1;
+      if (u.shieldTicks <= 0) {
+        if (u.shield) say(state, `${u.name}'s shield fades.`, { type: 'shieldFade', uid: u.uid });
+        u.shield = 0;
+        u.shieldTicks = 0;
+      }
+    }
   }
   checkWinner(state);
   if (state.over) return;

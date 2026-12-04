@@ -83,7 +83,8 @@ function ember() {
 }
 
 const SCENES = { glade, ember };
-export const SCENE_FOR_TEAM = { 'meadow-sprouts': 'glade', 'dust-runners': 'ember', 'rootways-scouts': 'glade', 'cinder-gang': 'ember' };
+// The scene follows the opponent's front Cosmi.
+export const SCENE_FOR_CLASS = { root: 'glade', stone: 'ember', tide: 'glade', gale: 'glade', ember: 'ember', spark: 'ember', solar: 'glade', lunar: 'ember' };
 
 export function sceneSvg(name) {
   const draw = SCENES[name] || glade;

@@ -4,7 +4,7 @@
 
 import { CLASSES } from '../data/classes.js';
 import { getPart } from '../data/parts.js';
-import { AI_TEAMS, teamRoster } from '../data/starters.js';
+import { FOE_TIERS, randomTeam } from '../data/starters.js';
 import { teamRosterOf, teamReady, rewardBattle, rewardFor, setAiLevel, AI_LEVELS, TEAM_SIZE } from '../engine/profile.js';
 import { getProfile, update, onChange, showTab } from './store.js';
 import { createBattle, resolveRound, snapshot, cardOf, unitById, turnOrder, swiftOf, RULES } from '../engine/battle.js';
@@ -13,7 +13,8 @@ import { createRng } from '../engine/rng.js';
 import { emptyPlan, toggleCard, blockReason, energyLeft, toEnginePlan } from '../engine/plan.js';
 import { cosmiSvg, partArt } from './cosmi-art.js';
 import { esc, cardText, STATUS_INFO } from './cards.js';
-import { sceneSvg, SCENE_FOR_TEAM } from './scene.js';
+import { sceneSvg, SCENE_FOR_CLASS } from './scene.js';
+import { cardFace } from './cosmi-info.js';
 import { attack, impact, splash, support } from './attack-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,17 +22,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const game = {
   state: null, draft: null, brain: null, busy: false, fast: false, actor: null, seen: new Set(), order: null,
-  pick: { B: AI_TEAMS[0].id },
+  pick: { B: 'rookie' }, foe: null,
 };
 
 // ---------- Team setup ----------
 
-function teamCard(team, key) {
-  const selected = game.pick[key] === team.id;
-  const art = teamRoster(team).map(({ cosmi }) => `<div class="mini">${cosmiSvg(cosmi, { flip: key === 'B' })}<span>${esc(cosmi.name)}</span></div>`).join('');
-  const tier = team.tier === 'veteran' ? '<span class="tier veteran">Veteran · +20% Dew</span>' : '<span class="tier">Rookie</span>';
-  return `<button class="team-pick${selected ? ' on' : ''}" data-key="${key}" data-team="${esc(team.id)}" aria-pressed="${selected}">
-    <span class="pick-head"><strong>${esc(team.name)}</strong>${tier}</span><div class="minis">${art}</div></button>`;
+function tierCard(tier) {
+  const selected = game.pick.B === tier;
+  const info = FOE_TIERS[tier];
+  const tag = tier === 'veteran' ? '<span class="tier veteran">Veteran · +20% Dew</span>' : '<span class="tier">Rookie</span>';
+  const ghosts = '<div class="mini mystery"><span class="q">?</span></div>'.repeat(3);
+  return `<button class="team-pick${selected ? ' on' : ''}" data-tier="${tier}" aria-pressed="${selected}">
+    <span class="pick-head"><strong>Random ${esc(info.name)} team</strong>${tag}</span>
+    <div class="minis">${ghosts}</div><small class="pick-note">${esc(info.blurb)}</small></button>`;
 }
 
 function renderSetup() {
@@ -46,11 +49,11 @@ function renderSetup() {
       <button class="primary" data-go="${p.collection.length >= TEAM_SIZE ? 'team' : 'shop'}">${p.collection.length >= TEAM_SIZE ? 'Pick your team' : 'Buy star-seeds'}</button></div>`;
   }
   $('startBattle').disabled = !teamReady(p);
-  $('pickB').innerHTML = AI_TEAMS.map((t) => teamCard(t, 'B')).join('');
+  $('pickB').innerHTML = Object.keys(FOE_TIERS).map(tierCard).join('');
   const level = p.aiLevel || 'normal';
   $('levels').innerHTML = AI_LEVELS.map((l) => `<button class="level${l === level ? ' on' : ''}" data-level="${l}" aria-pressed="${l === level}">
     <b>${DIFFICULTIES[l].name}</b><small>${esc(DIFFICULTIES[l].blurb)}</small></button>`).join('');
-  const tier = AI_TEAMS.find((t) => t.id === game.pick.B).tier;
+  const tier = game.pick.B;
   $('rewardHint').textContent = `Win for ${rewardFor('win', level, tier)} Dew, draw for ${rewardFor('draw', level, tier)}, lose for ${rewardFor('loss', level, tier)}.`;
 }
 
@@ -68,16 +71,41 @@ onChange(() => { if (!game.state) renderSetup(); });
 $('pickB').addEventListener('click', (e) => {
   const btn = e.target.closest('.team-pick');
   if (!btn) return;
-  game.pick.B = btn.dataset.team;
+  game.pick.B = btn.dataset.tier;
   renderSetup();
 });
 
-function startBattle() {
+// ---------- Landscape on phones ----------
+// On a touch phone, a battle asks for full screen and locks the screen sideways where the browser allows it
+// (Android Chrome and the desktop app). Where it can't (iPhone Safari, some embedded views), a
+// "turn your phone" card shows while the phone is upright, and the battle layout fits a sideways screen.
+const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+
+async function goLandscape() {
+  document.body.classList.add('in-battle');
+  if (!isPhone()) return;
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch { /* Not allowed here; the rotate card covers it. */ }
+}
+
+function leaveLandscape() {
+  document.body.classList.remove('in-battle', 'upright-ok');
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch { /* ignore */ }
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+
+$('stayUpright').addEventListener('click', () => document.body.classList.add('upright-ok'));
+
+// A new random opponent is rolled for each battle; Rematch keeps the same one.
+function startBattle({ rematch = false } = {}) {
   const p = getProfile();
   if (!teamReady(p)) return;
-  const b = AI_TEAMS.find((t) => t.id === game.pick.B);
   const seed = (Date.now() % 2147483646) + 1;
-  game.state = createBattle({ teamA: teamRosterOf(p), teamB: teamRoster(b), seed, names: { A: 'Your team', B: b.name } });
+  if (!rematch || !game.foe) game.foe = randomTeam(game.pick.B, createRng(seed * 17 + 3));
+  const b = game.foe;
+  game.state = createBattle({ teamA: teamRosterOf(p), teamB: b.roster, seed, names: { A: 'Your team', B: b.name } });
   game.rewarded = false;
   game.level = p.aiLevel || 'normal';
   game.tier = b.tier;
@@ -87,21 +115,27 @@ function startBattle() {
   game.fast = false;
   game.actor = null;
   game.seen = new Set();
-  $('scene').innerHTML = sceneSvg(SCENE_FOR_TEAM[b.id]);
+  $('scene').innerHTML = sceneSvg(SCENE_FOR_CLASS[b.roster[0].cosmi.body]);
   $('setup').hidden = true;
   $('arena').hidden = false;
+  goLandscape();
   $('over').hidden = true;
   buildField();
   renderAll();
 }
 
-$('startBattle').addEventListener('click', startBattle);
+$('startBattle').addEventListener('click', () => startBattle());
 
 // ---------- Field ----------
 
 // Where each Cosmi stands, as % of the field: x, and y = where its feet touch the ground.
-// The front Cosmi stands closer to the middle, the two back Cosmi further out.
-const SPOTS = { front: [{ x: 35, y: 80 }], back: [{ x: 22, y: 58 }, { x: 10, y: 98 }] };
+// The front Cosmi stands closest to the enemy, the middle one behind it, the back one furthest out.
+const SPOTS = { front: [{ x: 35, y: 80 }], middle: [{ x: 22, y: 58 }], back: [{ x: 10, y: 98 }] };
+
+// Last Breath: a ring of flames behind the Cosmi and embers rising in front, shown while it makes its last stand.
+const FLAME = '<svg viewBox="0 0 40 80" preserveAspectRatio="none"><path d="M20 2C23 18 38 30 37 52 36 68 29 78 20 78S4 68 3 52C2 38 12 30 14 18c2 8 5 11 8 12-1-10-4-20-2-28Z"/><path class="core" d="M20 34c2 9 10 14 10 26 0 9-4 16-10 16S10 69 10 60c0-8 5-11 6-17 1 4 3 6 5 6-1-5-2-10-1-15Z"/></svg>';
+const LAST_STAND = `<div class="laststand" aria-hidden="true">${Array.from({ length: 7 }, (_, k) => `<span class="flame f${k}">${FLAME}</span>`).join('')}</div>`;
+const EMBERS = `<div class="embers" aria-hidden="true">${Array.from({ length: 8 }, (_, k) => `<i class="e${k}"></i>`).join('')}</div>`;
 
 function unitShell(u, spot, i) {
   const cls = CLASSES[u.body];
@@ -110,12 +144,17 @@ function unitShell(u, spot, i) {
   return `<div class="unit" data-uid="${u.uid}" data-side="${u.side}" style="--cls:${cls.color}; left:${x}%; top:${spot.y}%; --depth:${depth}; z-index:${Math.round(spot.y)}">
     <div class="plate">
       <div class="plate-name"><span class="uname">${esc(u.name)}</span><span class="uclass">${esc(cls.name)}</span></div>
-      <div class="hp"><span class="hp-fill"></span><span class="hp-shield"></span><span class="hp-text"></span></div>
+      <div class="hp-row">
+        <span class="shield-badge" aria-hidden="true"><svg viewBox="0 0 20 22"><path d="M10 1 2 4v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V4z"/></svg><b></b></span>
+        <div class="hp"><span class="hp-lag"></span><span class="hp-fill"></span><span class="hp-shield"></span><span class="hp-text"></span></div>
+      </div>
       <div class="statuses"></div>
     </div>
     <div class="sprite">
       <div class="ring"></div>
+      ${LAST_STAND}
       <div class="body" style="animation-delay:-${(i * 0.7).toFixed(1)}s">${cosmiSvg(u.cosmi, { flip: u.side === 'B' })}</div>
+      ${EMBERS}
       <div class="bubble"></div>
       <div class="fx"></div>
       <div class="floats"></div>
@@ -128,7 +167,7 @@ function buildField() {
   const s = game.state;
   for (const key of ['A', 'B']) {
     const units = s.sides[key].units;
-    const used = { front: 0, back: 0 };
+    const used = { front: 0, middle: 0, back: 0 };
     $(`side${key}`).innerHTML = units.map((u, i) => {
       const list = SPOTS[u.row] || SPOTS.back;
       const spot = list[Math.min(used[u.row]++, list.length - 1)];
@@ -146,11 +185,22 @@ function paintUnits(snap) {
   for (const [uid, v] of Object.entries(snap.units)) {
     const el = unitEl(uid);
     const u = unitById(game.state, uid);
-    const pct = Math.max(0, Math.round((v.hp / u.maxHp) * 100));
-    el.querySelector('.hp-fill').style.width = `${pct}%`;
-    el.querySelector('.hp-fill').dataset.level = pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'high';
-    el.querySelector('.hp-shield').style.width = `${Math.min(100, Math.round((v.shield / u.maxHp) * 100))}%`;
-    el.querySelector('.hp-text').textContent = v.fainted ? 'Fainted' : v.lastBreath ? `Last Breath · ${v.lastBreath}` : `${v.hp}/${u.maxHp}${v.shield ? ` +${v.shield}` : ''}`;
+    const pct = Math.max(0, (v.hp / u.maxHp) * 100);
+    const bar = el.querySelector('.hp');
+    const fill = el.querySelector('.hp-fill');
+    const before = Number(fill.dataset.pct ?? pct);
+    fill.style.width = `${pct}%`;
+    fill.dataset.pct = pct;
+    // The pale "lag" bar trails behind on damage, so each hit shows how much it took.
+    el.querySelector('.hp-lag').style.width = `${pct}%`;
+    bar.dataset.level = v.fainted ? 'out' : pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'high';
+    if (pct > before + 0.5) { bar.classList.remove('healed'); void bar.offsetWidth; bar.classList.add('healed'); }
+    el.querySelector('.hp-shield').style.width = `${Math.min(100, (v.shield / u.maxHp) * 100)}%`;
+    el.querySelector('.hp-text').innerHTML = v.fainted ? 'Fainted' : v.lastBreath ? `Last Breath · ${v.lastBreath}` : `<b>${v.hp}</b><small>/${u.maxHp}</small>`;
+    const badge = el.querySelector('.shield-badge');
+    badge.classList.toggle('on', v.shield > 0 && !v.fainted);
+    badge.querySelector('b').textContent = v.shield || '';
+    el.querySelector('.hp').title = v.shield ? `${v.shield} shield, lasts ${v.shieldTicks > 1 ? 'through next round' : 'until the end of this round'}` : '';
     el.classList.toggle('fainted', v.fainted);
     el.classList.toggle('breath', !!v.lastBreath && !v.fainted);
     el.classList.toggle('shielded', v.shield > 0 && !v.fainted);
@@ -178,20 +228,13 @@ function paintEnergy() {
 function cardHtml(inst, { planned = 0, reason = null, mini = false } = {}) {
   const card = cardOf(inst);
   const owner = unitById(game.state, inst.owner);
-  const cls = CLASSES[card.class];
-  const stats = [card.damage ? `<span class="dmg">${card.damage}<small> dmg</small></span>` : '', card.shield ? `<span class="shd">${card.shield}<small> shield</small></span>` : ''].join('');
-  if (mini) return `<button class="qcard" data-iid="${inst.iid}" style="--cls:${cls.color}" title="Take back ${esc(card.name)}">${esc(card.name)} <b>${card.cost}</b></button>`;
-  return `<button class="card${planned ? ' planned' : ''}${reason ? ' blocked' : ''}" data-iid="${inst.iid}" draggable="${!reason || planned ? 'true' : 'false'}"
-      style="--cls:${cls.color}; --owner:${CLASSES[owner.body].color}" title="${esc(reason || '')}">
-    <span class="cost">${card.cost}</span>
-    ${planned ? `<span class="order">${planned}</span>` : ''}
-    <span class="owner">${esc(owner.name)}</span>
-    <span class="cname">${esc(card.name)}</span>
-    <span class="cart">${partArt(card.id, owner.body)}<span class="cslot">${esc(getPart(card.id).name)}</span></span>
-    <span class="cstats">${stats}</span>
-    <span class="ctext">${esc(cardText(card))}</span>
-    <span class="cclass">${esc(cls.name)}</span>
-  </button>`;
+  if (mini) return `<button class="qcard" data-iid="${inst.iid}" style="--cls:${CLASSES[card.class].color}" title="Take back ${esc(card.name)}">${esc(card.name)} <b>${card.cost}</b></button>`;
+  return cardFace(card, owner, {
+    tag: 'button',
+    cls: `${planned ? 'planned' : ''}${reason ? ' blocked' : ''}`.trim(),
+    attrs: `data-iid="${inst.iid}" draggable="${!reason || planned ? 'true' : 'false'}" title="${esc(reason || '')}"`,
+    badges: planned ? `<span class="order">${planned}</span>` : '',
+  });
 }
 
 function paintHand() {
@@ -436,7 +479,7 @@ async function playEvent(ev) {
     }
     case 'miss': paintUnits(ev.after); float(ev.uid, 'Miss', 'miss'); replay(unitEl(ev.uid).querySelector('.body'), 'wobble'); return pause(440);
     case 'fizzle': paintUnits(ev.after); float(ev.uid, ev.reason === 'spooked' ? 'Too spooked' : 'Rooted', 'miss'); replay(unitEl(ev.uid).querySelector('.body'), 'wobble'); return pause(440);
-    case 'lastBreath': paintUnits(ev.after); float(ev.uid, 'Last Breath!', 'crit'); effect(ev.uid, 'ring', '#ff7a6b'); return pause(600);
+    case 'lastBreath': paintUnits(ev.after); replay(unitEl(ev.uid), 'ignite'); float(ev.uid, 'Last Stand!', 'crit'); effect(ev.uid, 'ring', '#ff7a2b'); return pause(800);
     case 'faint': paintUnits(ev.after); return pause(750);
     case 'drain': paintUnits(ev.after); banner(`${game.state.names[ev.side]} loses ${ev.amount} energy`); return pause(450);
     case 'energy':
@@ -444,6 +487,7 @@ async function playEvent(ev) {
       if (ev.amount > 0) { effect(ev.uid, 'spark', '#ffcf5a', 5); float(ev.uid, `+${ev.amount} energy`, 'energy'); }
       return pause(420);
     case 'draw': return pause(150);
+    case 'shieldFade': paintUnits(ev.after); float(ev.uid, 'Shield fades', 'miss'); return pause(260);
     case 'overtime': banner(`Overtime: everyone loses ${Math.round(ev.pct * 100)}% health`, 'var(--bad)'); replay($('field'), 'quake'); paintUnits(ev.after); return pause(750);
     default: paintUnits(ev.after); return pause(100);
   }
@@ -497,8 +541,9 @@ function showOver() {
   $('over').hidden = false;
 }
 
-$('rematch').addEventListener('click', startBattle);
+$('rematch').addEventListener('click', () => startBattle({ rematch: true }));
 function backToSetup() {
+  leaveLandscape();
   $('arena').hidden = true;
   $('setup').hidden = false;
   game.state = null;

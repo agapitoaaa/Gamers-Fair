@@ -33,12 +33,13 @@ export function seedName(cls, rng) {
 const randomPart = (cls, slot, rng) => rng.pick(partsFor(cls, slot));
 const pickClass = (cls, match, rng) => (rng.chance(match) ? cls : rng.pick(ALL_CLASSES));
 
-export function hatchSeed(cls, rng, { id, name } = {}) {
+// shownMatch: chance each shown part matches the class (1 = every part in class, for Veteran foes).
+export function hatchSeed(cls, rng, { id, name, shownMatch = SHOWN_MATCH } = {}) {
   if (!CLASSES[cls]) throw new Error(`Unknown class: ${cls}`);
   const genes = {};
   for (const slot of SLOTS) {
     genes[slot] = {
-      d: randomPart(pickClass(cls, SHOWN_MATCH, rng), slot, rng),
+      d: randomPart(pickClass(cls, shownMatch, rng), slot, rng),
       r1: randomPart(pickClass(cls, HIDDEN_MATCH, rng), slot, rng),
       r2: randomPart(rng.pick(ALL_CLASSES), slot, rng),
     };

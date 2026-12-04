@@ -12,13 +12,13 @@ export const FAMILIES = {
 // vigor = health, swift = turn order, knack = combo bonus, nerve = crits and Last Breath.
 export const CLASSES = {
   root: { name: 'Root', family: 'grove', color: '#6dbb57', stats: { vigor: 46, swift: 30, knack: 32, nerve: 32 } },
-  stone: { name: 'Stone', family: 'grove', color: '#9aa6bd', stats: { vigor: 54, swift: 26, knack: 28, nerve: 32 } },
+  stone: { name: 'Stone', family: 'grove', color: '#9aa6bd', stats: { vigor: 48, swift: 26, knack: 26, nerve: 32 } },
   tide: { name: 'Tide', family: 'current', color: '#3cc7c2', stats: { vigor: 38, swift: 36, knack: 36, nerve: 30 } },
-  gale: { name: 'Gale', family: 'current', color: '#e8eef7', stats: { vigor: 30, swift: 42, knack: 34, nerve: 34 } },
+  gale: { name: 'Gale', family: 'current', color: '#e8eef7', stats: { vigor: 29, swift: 42, knack: 34, nerve: 34 } },
   ember: { name: 'Ember', family: 'blaze', color: '#ff8a2b', stats: { vigor: 32, swift: 36, knack: 38, nerve: 34 } },
   spark: { name: 'Spark', family: 'blaze', color: '#f5d238', stats: { vigor: 32, swift: 38, knack: 42, nerve: 28 } },
   solar: { name: 'Solar', family: 'cosmic', color: '#ffcf5a', stats: { vigor: 36, swift: 36, knack: 32, nerve: 36 } },
-  lunar: { name: 'Lunar', family: 'cosmic', color: '#a9a3f0', stats: { vigor: 38, swift: 34, knack: 34, nerve: 34 } },
+  lunar: { name: 'Lunar', family: 'cosmic', color: '#a9a3f0', stats: { vigor: 40, swift: 34, knack: 34, nerve: 34 } },
 };
 
 // Each part adds 4 stat points, leaning toward its own class's strengths.
