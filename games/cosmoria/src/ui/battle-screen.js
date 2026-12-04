@@ -131,6 +131,7 @@ function startBattle({ rematch = false } = {}) {
   $('over').hidden = true;
   buildField();
   renderAll();
+  roundSplash(1);
 }
 
 $('startBattle').addEventListener('click', () => startBattle());
@@ -311,6 +312,8 @@ function renderAll() {
   paintEnergy();
   paintHand();
   paintLog();
+  if (game.state.over) phase('fight', 'Battle over');
+  else if (!game.busy) phase('you', 'Your turn: pick cards');
 }
 
 function paintLog() {
@@ -416,6 +419,24 @@ function effect(uid, kind, color, count = 1) {
   }
 }
 
+// The pill next to the round number says whose move it is.
+function phase(who, text) {
+  const el = $('phase');
+  el.dataset.who = who;
+  el.textContent = text;
+}
+
+// A big "Round 3 · Your turn" splash at the start of each round.
+function roundSplash(round, extra = '') {
+  const el = $('roundSplash');
+  el.querySelector('b').textContent = `Round ${round}`;
+  el.querySelector('span').textContent = extra ? `Your turn · ${extra}` : 'Your turn';
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  sfx('turn');
+}
+
 function banner(text, color) {
   const el = $('banner');
   el.textContent = text;
@@ -456,6 +477,7 @@ async function playEvent(ev) {
       game.card = { cls: card.class, slot: getPart(ev.card).slot };
       game.cardColor = CLASSES[card.class].color;
       banner(`${name(ev.uid)} · ${card.name}`, game.cardColor);
+      phase(ev.uid[0] === 'A' ? 'you' : 'foe', ev.uid[0] === 'A' ? `Your move: ${name(ev.uid)}` : `Enemy move: ${name(ev.uid)}`);
       paintUnits(ev.after);
       return pause(520);
     }
@@ -538,6 +560,7 @@ async function endTurn() {
   paintOrder();
   for (const el of document.querySelectorAll('.tchip')) el.classList.toggle('idle', !acting.has(el.dataset.uid));
   $('hand').classList.add('dim');
+  phase('fight', 'Cards in play');
   paintUnits(before);
   for (const ev of s.events.slice(start)) await playEvent(ev);
   document.querySelectorAll('.unit.acting').forEach((el) => el.classList.remove('acting'));
@@ -546,7 +569,9 @@ async function endTurn() {
   game.busy = false;
   renderAll();
   if (s.over) showOver();
-  else banner(`Round ${s.round}: +${RULES.energyPerRound} energy, ${RULES.drawPerRound} new cards`);
+  else {
+    roundSplash(s.round, `+${RULES.energyPerRound} energy, ${RULES.drawPerRound} new cards`);
+  }
 }
 
 $('endTurn').addEventListener('click', endTurn);
